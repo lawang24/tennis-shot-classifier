@@ -30,7 +30,7 @@ def checkpoint_predictions(checkpoint_path, feature_index=None):
     if feature_index is None:
         run = BENCHMARK_DIR.parents[1] / "outputs/runs/frozen-740-pilot-vs-antoine"
         feature_index = run / f"features-{BENCHMARK_SHA256[:12]}-test.json"
-    raw_index = feature_index.read_bytes()
+    raw_index = verified_bytes(feature_index, "3d497351736326bcce7225e49e3b73277caee8067da72adc7bdbf62d1377ce75")
     index = json.loads(raw_index)
     locked_ids = [row["clip_id"] for row in centered_windows()]
     if (
