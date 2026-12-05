@@ -4,13 +4,6 @@ Extract your tennis shots from raw footage using this ML model.
 
 Analyze court-level tennis footage locally in your browser or with the Python CLI. The public browser build lets you review saved shot predictions alongside your video.
 
-## How the repository is split
-
-| Area | What it owns |
-| --- | --- |
-| [`model/`](model/) | The stroke classifiers. Give a classifier one window of features and it returns class probabilities. This area also contains the [training and held-out evaluation workflow](model/training/README.md) and [experiment reports](model/experiments/README.md). |
-| [`demo/`](demo/) | Everything between a video file and a playable shot list. It decodes frames, runs the trackers required by the selected model, prepares feature windows, attaches source timestamps to predictions, and displays the results. It owns the probability threshold, peak selection, and minimum time between events. [Features](demo/features/) · [Event detection](demo/events/) · [Browser viewer](demo/app/) · [Video pipeline](demo/pipeline/) · [Python CLI](demo/cli.py) |
-
 ## Model inputs and outputs
 
 One inference call scores one window sampled at 30 Hz. Each row below specifies the probabilities available to the caller. The trained checkpoints record their own class order.
