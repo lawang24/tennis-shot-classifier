@@ -4,7 +4,7 @@ Extract and classify your tennis shots from raw footage.
 
 Unlike other packages that require a fixed angle, this should work on any courtside camera angle (iphone recording etc.).
 
-Analyze court-level tennis footage locally in your browser or with the Python CLI.
+Analyze court-level tennis footage locally in your browser or with the Python CLI. [Open the live demo](https://lawang24.github.io/tennis-shot-classifier/)
 
 
 ## Run from Python
