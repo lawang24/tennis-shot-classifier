@@ -27,7 +27,7 @@ self.onmessage = async ({data}) => {
         context.drawImage(bitmap, 0, 0);
         const [x,y,w,h] = crop || [0,0,width,height];
         const pixels = context.getImageData(x,y,w,h);
-        const usedCrop = diagnostics.trace && crop ? [...crop] : null;
+        const usedCrop = crop;
         let inputBytes;
         const points = tf.tidy(() => {
           const rgb = tf.browser.fromPixels(pixels);
@@ -56,6 +56,9 @@ self.onmessage = async ({data}) => {
           }
         }
         const message = {type: 'prediction', prediction};
+        if (diagnostics.includePose && tracked.valid) {
+          message.pose = {time, points, crop: usedCrop};
+        }
         if (diagnostics.trace) {
           message.trace = {
             time, points: Array.from(points), usedCrop, outputCrop: crop, valid: tracked.valid,

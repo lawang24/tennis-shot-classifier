@@ -29,7 +29,7 @@ export function waitForMedia(video, event, signal, trigger) {
 
 export async function analyzeVideo(url, options = {}, signal = new AbortController().signal, progress = () => {}) {
   const {
-    blob: suppliedBlob, assetBase = './', onReader, includeSamples = false,
+    blob: suppliedBlob, assetBase = './', onReader, includeSamples = false, includePose = false,
     trace = false, hashInputs = false, ...overrides
   } = options;
   const settings = {...DEFAULT_OPTIONS, ...overrides};
@@ -41,7 +41,7 @@ export async function analyzeVideo(url, options = {}, signal = new AbortControll
   }
   if (settings.threshold > 1 || settings.after === 0) throw new Error('Invalid analysis settings.');
   const base = new URL(assetBase, location.href).href;
-  const diagnostics = {includeSamples, trace: trace || hashInputs, hashInputs};
+  const diagnostics = {includeSamples, includePose, trace: trace || hashInputs, hashInputs};
   let result, reader;
   try {
     const blob = suppliedBlob || await (await fetch(url, { signal })).blob();
@@ -78,14 +78,15 @@ async function analyzeAttempt(url, options, signal, progress, base, diagnostics,
   const stop = () => worker.terminate();
   signal.addEventListener('abort', stop, { once: true });
   try {
-    progress('Loading Tennis RNN…', 0);
+    const samples = [];
+    const poses = diagnostics.includePose ? [] : undefined;
+    progress('Loading Tennis RNN…', 0, {samples, poses, time: 0, duration: 0});
     await ask({ type: 'init', base, options, diagnostics });
     await waitForMedia(video, 'loadeddata', signal, () => { video.src = url; });
     const canvas = document.createElement('canvas');
     canvas.width = video.videoWidth;
     canvas.height = video.videoHeight;
     const ctx = canvas.getContext('2d');
-    const samples = [];
     const traces = diagnostics.trace ? [] : null;
     const count = Math.ceil(video.duration * 30);
     if (blob) {
@@ -113,10 +114,14 @@ async function analyzeAttempt(url, options, signal, progress, base, diagnostics,
         pending = acquire(i + 1);
         pending.catch(() => {});
       }
-      const { prediction, trace } = await ask({ type: 'frame', bitmap, time }, [bitmap]);
+      const { prediction, trace, pose } = await ask({ type: 'frame', bitmap, time }, [bitmap]);
+      if (pose) poses.push(pose);
       if (traces) traces.push(trace);
       if (prediction) samples.push(prediction);
-      if (i % 5 === 0 || i === count - 1) progress(`Tennis RNN · ${Math.round(time)} of ${Math.round(video.duration)} seconds analyzed`, (i + 1) / count * 100);
+      if (i % 5 === 0 || i === count - 1) {
+        progress(`Tennis RNN · ${Math.round(time)} of ${Math.round(video.duration)} seconds analyzed`,
+          (i + 1) / count * 100, {samples, poses, time, duration: video.duration});
+      }
     }
     return {
       events: decodeTennisRnnScores(samples, video.duration, options),
@@ -126,6 +131,7 @@ async function analyzeAttempt(url, options, signal, progress, base, diagnostics,
       frames: count,
       classifiedWindows: samples.length,
       ...(diagnostics.includeSamples || traces ? {samples} : {}),
+      ...(poses ? {poses} : {}),
       ...(traces ? {traces} : {}),
     };
   } finally {
