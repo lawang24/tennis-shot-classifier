@@ -17,6 +17,7 @@ demo/public/runtime/
 inputs/
 outputs/
 datasets/
+/experiments/
 
 # Downloaded benchmark weights
 /benchmarks/
