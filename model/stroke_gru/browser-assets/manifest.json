@@ -1,0 +1,28 @@
+{
+  "model": "Stroke GRU \u00b7 Dec 3 fused",
+  "checkpoint_sha256": "0a778d72185d40eaed45ffbc781c4a2e0bb07aac9a2aae1bc7fc87436f1f920a",
+  "selection_sha256": "06f2768c08f09de0833cca492bab95383b6799eb226ae924ca9f9d2852d91ff4",
+  "classes": [
+    "forehand",
+    "backhand",
+    "serve",
+    "no_shot"
+  ],
+  "threshold": 0.95,
+  "minGap": 1.5,
+  "trackers": {
+    "pose_pipeline.py": "cb7d5aa5d09b380800aaefdd745c7fbd5a059e555112e44d0a770ec7b9d6a7db",
+    "track_ball.py": "b43c50e37b7a608fbaee2f49f385eb0c8a9817fd62546def4e1672550cba7501",
+    "tracknet.py": "8cc773f84f9fc96b63a2945c3150e5492ef0be07f8be2485ed624295be804263",
+    "experiments/small_clip_3d_reconstruction/track_racket.py": "0632e6e99921667ac4a74f479bd59750ad2ea60db4af80cb106aa6ac8bcd790a",
+    "yolo26s-pose.pt": "a083adb42303728ae14c4bd6bd56d80da46f82fb2564dbd6f31dcc92ea321646",
+    "weights/tracknet_ball.pt": "c735bc1a1b13a35f179c6492f778ef4ebb9bffd512a96f4d970b32e076653076",
+    "experiments/small_clip_3d_reconstruction/hmr/segmentation/yolo26n-seg.pt": "361fbfabab285c3237700b6bb91d7ecfa602cd945fffda8dbe1242829b71e73f"
+  },
+  "assets": {
+    "ball.onnx": "ed747a3d69cbb6bace55007fe9aab42c574196ab82721a42f627bbba81bba4d0",
+    "classifier.onnx": "3aaaee5cb8efa5c9dfc6a3846dc2c6dd06a140eed184a6bc962037ccae280f7c",
+    "pose.onnx": "8bb16c15ff58c8fc85cb60bc607e5e66af556f2b56901638ec340f4becface9a",
+    "racket.onnx": "9251838e8fbccb8c51f15d41e89cc0111854f2e80469dcdc1fe7710890f92794"
+  }
+}
