@@ -1,4 +1,4 @@
-# Tennis Shot Recognition
+# Tennis Shot Classifier
 
 Extract your tennis shots from raw footage using this ML model.
 
@@ -64,8 +64,8 @@ Publish the contents of `dist/`. The build requires only Node.js dependencies an
 
 ```sh
 uv sync --locked
-uv run tennis-recognition setup
-uv run tennis-recognition predict /path/to/match.mp4 > predictions.json
+uv run tennis-shot-classifier setup
+uv run tennis-shot-classifier predict /path/to/match.mp4 > predictions.json
 ```
 
 Setup downloads and verifies the pinned weights. Prediction prints JSON with the analyzed duration, model, number of classified windows, and timestamped events. A zero window count means tracking yielded too little input to classify. Use `--handedness left` for the baseline's left-handed feature transform or `--mirrored` for horizontally flipped footage. The released baseline reports a serve-like event as `unknown`. [Output fields](docs/model.md)

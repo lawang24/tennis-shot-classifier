@@ -33,18 +33,24 @@ def checksum(path):
 def model_directory(path=None):
     if path is not None:
         return Path(path).expanduser().resolve()
-    if override := os.environ.get("TENNIS_RECOGNITION_MODEL_DIR"):
+    override = os.environ.get("TENNIS_SHOT_CLASSIFIER_MODEL_DIR") or os.environ.get("TENNIS_RECOGNITION_MODEL_DIR")
+    if override:
         return Path(override).expanduser().resolve()
     if (ROOT.parents[1] / "pyproject.toml").is_file():
         return ROOT
-    return Path.home() / ".cache" / "tennis-shot-recognition" / MODEL_VERSION
+    cache = Path.home() / ".cache"
+    directory = cache / "tennis-shot-classifier" / MODEL_VERSION
+    legacy = cache / "tennis-shot-recognition" / MODEL_VERSION
+    if not directory.exists() and all((legacy / name).is_file() for name in ARTIFACTS):
+        return legacy
+    return directory
 
 
 def verify_models(directory):
     for name, (_, digest) in ARTIFACTS.items():
         path = directory / name
         if not path.exists():
-            raise ValueError(f"Tennis RNN weights are missing. Run tennis-recognition setup --model-dir {directory}")
+            raise ValueError(f"Tennis RNN weights are missing. Run tennis-shot-classifier setup --model-dir {directory}")
         if checksum(path) != digest:
             raise ValueError(f"Model checksum mismatch: {path}. Remove it and rerun setup.")
 

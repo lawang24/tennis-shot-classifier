@@ -1,5 +1,5 @@
 {
-  "name": "tennis-shot-recognition-browser",
+  "name": "tennis-shot-classifier-browser",
   "version": "0.1.0",
   "private": true,
   "type": "module",

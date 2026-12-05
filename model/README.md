@@ -1,4 +1,4 @@
-# Stroke recognition models
+# Tennis shot classifiers
 
 | Classifier | Input for one window | Output probabilities |
 | --- | --- | --- |

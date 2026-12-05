@@ -1,7 +1,7 @@
 [project]
-name = "tennis-shot-recognition"
+name = "tennis-shot-classifier"
 version = "0.1.0"
-description = "Run the pinned Tennis RNN shot-recognition model on local video."
+description = "Classify tennis shots in local video."
 readme = "README.md"
 requires-python = ">=3.10,<3.13"
 dependencies = [
@@ -12,6 +12,7 @@ dependencies = [
 ]
 
 [project.scripts]
+tennis-shot-classifier = "demo.cli:main"
 tennis-recognition = "demo.cli:main"
 
 [build-system]

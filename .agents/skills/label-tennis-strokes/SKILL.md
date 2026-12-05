@@ -1,11 +1,11 @@
 ---
 name: label-tennis-strokes
-description: Start a fresh near-player stroke-labeling batch in tennis-shot-recognition. Find new court-level matches, reuse or download eligible footage, and launch parallel Sol Medium labeling chats.
+description: Start a fresh near-player stroke-labeling batch in tennis-shot-classifier. Find new court-level matches, reuse or download eligible footage, and launch parallel Sol Medium labeling chats.
 ---
 
 # Start a new labeling batch
 
-Work from the tennis-shot-recognition repository root. Read `datasets/AGENTS.md` before selecting footage and apply its joint-tracking rule when screening each video, including existing downloads. An open-ended kickoff targets **five distinct matches**. Honor any requested match count, players, events, or duration. Keep a source list and progress under `outputs/runs/annotation-batches/<batch-id>/`. On resumption, reuse that batch, its chat assignments, and its saved coverage.
+Work from the tennis-shot-classifier repository root. Read `datasets/AGENTS.md` before selecting footage and apply its joint-tracking rule when screening each video, including existing downloads. An open-ended kickoff targets **five distinct matches**. Honor any requested match count, players, events, or duration. Keep a source list and progress under `outputs/runs/annotation-batches/<batch-id>/`. On resumption, reuse that batch, its chat assignments, and its saved coverage.
 
 ## Find and download new footage
 

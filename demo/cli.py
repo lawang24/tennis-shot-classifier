@@ -10,11 +10,11 @@ from model.tennis_rnn.assets import model_directory, setup_models
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description="Recognize tennis shots in a video.")
+    parser = argparse.ArgumentParser(description="Classify tennis shots in a video.")
     commands = parser.add_subparsers(dest="command", required=True)
     setup = commands.add_parser("setup", help="Download and verify the pinned model weights.")
     setup.add_argument("--model-dir", type=Path)
-    predict = commands.add_parser("predict", help="Print recognition results as JSON.")
+    predict = commands.add_parser("predict", help="Print shot predictions as JSON.")
     predict.add_argument("video", type=Path)
     predict.add_argument("--model-dir", type=Path)
     predict.add_argument("--handedness", choices=["right", "left"], default="right")

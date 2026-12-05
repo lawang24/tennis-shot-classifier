@@ -1,6 +1,6 @@
 ---
 name: tennis-data-inventory
-description: Report the state of the tennis-shot-recognition data, including label counts by class, how many labels each local dataset version selects, and which source videos contributed them.
+description: Report the state of the tennis-shot-classifier data, including label counts by class, how many labels each local dataset version selects, and which source videos contributed them.
 ---
 
 # Tennis data inventory

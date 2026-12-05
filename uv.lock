@@ -695,7 +695,7 @@ wheels = [
 ]
 
 [[package]]
-name = "tennis-shot-recognition"
+name = "tennis-shot-classifier"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [

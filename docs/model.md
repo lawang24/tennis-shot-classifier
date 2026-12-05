@@ -11,12 +11,14 @@ implementation can produce different pixels and scores from the browser runtime.
 
 Run `uv sync --locked` for an editable installation in the checkout. For an
 installable artifact, run `uv build --wheel`, install the resulting wheel, and
-then run `tennis-recognition setup` and `tennis-recognition predict VIDEO`.
+then run `tennis-shot-classifier setup` and `tennis-shot-classifier predict VIDEO`.
 
 Downloaded models go to `benchmarks/tennis-rnn/` in this checkout, or
-`~/.cache/tennis-shot-recognition/tennis-rnn-v1/` for an installed wheel. Use
+`~/.cache/tennis-shot-classifier/tennis-rnn-v1/` for an installed wheel. Use
 `--model-dir`, the Python `model_dir` argument, or the
-`TENNIS_RECOGNITION_MODEL_DIR` environment variable to point to a verified copy.
+`TENNIS_SHOT_CLASSIFIER_MODEL_DIR` environment variable to point to a verified copy.
+Existing installs can still use the `tennis-recognition` command, the
+`TENNIS_RECOGNITION_MODEL_DIR` variable, and previously cached weights.
 For an existing checkout with a `models/` cache, rename it to `benchmarks/` before running setup to reuse the downloaded files.
 The browser build prepares its pinned assets independently under
 `demo/public/runtime/`.
