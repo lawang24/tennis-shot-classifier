@@ -3,9 +3,9 @@
 | Classifier | Input for one window | Output probabilities |
 | --- | --- | --- |
 | [Tennis RNN](tennis_rnn/spec.json) | 30 frames × 26 values. Crop-local `(y, x)` coordinates for 13 MoveNet joints. | `backhand`, `forehand`, `neutral`, `serve` |
-| [Stroke GRU](stroke_gru/spec.json) | 60 frames × 75 values. Each of 17 joints supplies normalized x, y, confidence and a validity flag. The fused model uses seven more channels for ball and racket coordinates and tracking flags. The joints-only model zeros those channels. | `forehand`, `backhand`, `serve`. The [Stroke GRU no-shot pilot](experiments/2026-11-30-no-shot-pilot/README.md) adds `no_shot`. |
+| [Stroke GRU](stroke_gru/spec.json) | 60 frames × 75 values. Each of 17 joints supplies normalized x, y, confidence and a validity flag. The fused model uses seven more channels for ball and racket coordinates and tracking flags. The joints-only model zeros those channels. | `forehand`, `backhand`, `serve`. The December 3 fused demo checkpoint also predicts `no_shot`. |
 
-The browser worker timestamps each window at its midpoint. The event decoder keeps the peak of each same-stroke run above 98% and suppresses peaks less than two seconds apart. Playback lists forehands and backhands. The decoder marks serve peaks `unknown`. [Browser worker](../demo/pipeline/tennis.worker.js) · [Event decoder](../demo/events/events.js)
+The live demo uses the December 3 fused Stroke GRU. It timestamps each window at its center, keeps stroke peaks above 95% probability and suppresses peaks less than 1.5 seconds apart. The export manifest records the checkpoint, tracker and browser asset hashes. [Browser worker](../demo/pipeline/fused/worker.js) · [Export manifest](stroke_gru/browser-assets/manifest.json) · [Event decoder](../demo/events/events.js)
 
 ## Walk through one forehand
 
@@ -27,7 +27,7 @@ The browser worker timestamps each window at its midpoint. The event decoder kee
 
 ## Where do I start?
 
-- **Run the pretrained demo.** From a fresh clone, setup downloads the pinned weights. Supply your own video. [Browser setup](../README.md#run-the-browser-demo)
+- **Run the fused demo.** Setup stages the exported model and trackers. Supply your own video. [Browser setup](../README.md#browser-demo)
 - **Inspect the training dataset.** Read the selection summary in a fresh clone. To print the per-recording inventory, restore the local manifest and its referenced label files. [Dataset inventory](training/README.md#print-the-dataset-inventory) · [Local data layout](../docs/local-data.md)
 - **Train a GRU.** Export needs local footage, labels, the manifest and tracker code and weights. The stock exporter expects 1920×1080 footage. The v3 run used an extractor that resizes smaller sources. Fitting needs PyTorch, the matching manifest and labels, and the completed export. [Export and train](training/stroke_gru_v1/README.md) · [V3 run recipe](experiments/2026-11-29-stroke-gru-v3/README.md)
 - **Evaluate results.** Read the reports in a fresh clone. To rescore held-out shots, restore the run’s checkpoints and labeled test windows. Use reviewed continuous test passages to measure missed strokes and false calls. [Held-out evaluation](training/README.md#training-runs)
