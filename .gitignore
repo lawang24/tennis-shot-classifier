@@ -1,0 +1,37 @@
+# Operating system
+.DS_Store
+
+# Python dependencies and caches
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+
+# JavaScript dependencies and generated browser assets
+node_modules/
+dist/
+public/runtime/
+demo/public/runtime/
+
+# Local datasets, annotations, and experiment outputs — preserve before cleanup
+inputs/
+outputs/
+datasets/
+
+# Downloaded benchmark weights
+/benchmarks/
+# Older checkouts may still have a local weight cache here
+models/
+
+# Local checkpoints and recordings
+/trained-models/
+*.pt
+*.mp4
+*.mov
+*.MOV
+*.mkv
+*.webm
+
+# Python package build metadata
+*.egg-info/
+build/

@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Tennis Shot Recognition</title>
+    <link rel="stylesheet" href="./app/style.css">
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>Tennis Shot Recognition</h1>
+        <p id="intro">Review saved shot predictions alongside your video. Your video stays on this device.</p>
+      </header>
+      <section class="controls" aria-label="Video analysis">
+        <label class="video-input">Video <input id="file" type="file" accept="video/*,.mov,.mp4,.mkv,.webm"></label>
+        <div class="analysis-controls" hidden>
+          <label>Playing hand
+            <select id="handedness"><option value="right">Right</option><option value="left">Left</option></select>
+          </label>
+          <label class="checkbox"><input id="mirrored" type="checkbox"> Mirrored video</label>
+          <button id="run" type="button" disabled>Analyze video</button>
+          <button id="cancel" type="button" hidden>Cancel</button>
+        </div>
+      </section>
+      <label>View saved CLI predictions <input id="predictions" type="file" accept=".json,application/json" disabled></label>
+      <progress id="progress" max="100" value="0" aria-label="Analysis progress" hidden></progress>
+      <p id="status" role="status">Choose a video to get started.</p>
+      <div class="results">
+        <video id="video" controls playsinline hidden></video>
+        <section id="results" aria-labelledby="results-title" hidden>
+          <h2 id="results-title">Predicted shots</h2>
+          <p id="summary"></p>
+          <ol id="shots"></ol>
+        </section>
+      </div>
+    </main>
+    <script type="module" src="./app/main.js"></script>
+  </body>
+</html>

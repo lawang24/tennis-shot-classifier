@@ -1,0 +1,26 @@
+{
+  "events": [
+    {
+      "time": 5,
+      "label": "forehand"
+    },
+    {
+      "time": 9,
+      "label": "forehand"
+    },
+    {
+      "time": 12,
+      "label": "backhand"
+    },
+    {
+      "time": 17,
+      "label": "serve"
+    }
+  ],
+  "uncertain": [
+    {
+      "start": 1,
+      "end": 2
+    }
+  ]
+}

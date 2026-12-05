@@ -1,0 +1,26 @@
+[project]
+name = "tennis-shot-recognition"
+version = "0.1.0"
+description = "Run the pinned Tennis RNN shot-recognition model on local video."
+readme = "README.md"
+requires-python = ">=3.10,<3.13"
+dependencies = [
+    "numpy>=1.26,<3",
+    "opencv-python>=4.8",
+    "tensorflow==2.20.0",
+    "h5py>=3.11",
+]
+
+[project.scripts]
+tennis-recognition = "demo.cli:main"
+
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["demo", "demo.events", "demo.features", "demo.pipeline", "model", "model.tennis_rnn", "model.stroke_gru"]
+
+[tool.setuptools.package-data]
+"model.tennis_rnn" = ["spec.json"]
+"model.stroke_gru" = ["spec.json"]

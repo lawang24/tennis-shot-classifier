@@ -1,0 +1,27 @@
+{
+  "name": "tennis-shot-recognition-browser",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "setup": "node demo/scripts/prepare-browser.mjs",
+    "dev": "vite --host 127.0.0.1",
+    "predev": "npm run setup",
+    "build": "vite build",
+    "preview": "vite preview --host 127.0.0.1",
+    "collect:download": "python3 scripts/download_recordings.py",
+    "test": "node --test tests/browser/*.test.js",
+    "test:python": "uv run python -m unittest discover -s tests/python -p 'test_*.py'",
+    "test:all": "npm test && npm run test:python"
+  },
+  "dependencies": {
+    "@tensorflow/tfjs-backend-cpu": "4.9.0",
+    "@tensorflow/tfjs-core": "4.9.0",
+    "@tensorflow/tfjs-tflite": "0.0.1-alpha.10",
+    "mediabunny": "1.66.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.12",
+    "vite": "^6.4.1"
+  }
+}

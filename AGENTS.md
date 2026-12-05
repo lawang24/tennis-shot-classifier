@@ -1,0 +1,27 @@
+# Future stroke labeling
+
+For all new near-player stroke labels, including AI draft passes, mark a forehand or backhand only when the near player hits a groundstroke after the bounce. Mark a serve only for the delivery that starts a point. Check the source footage around the event for the bounce, hitter and contact. Skip volleys, rally overheads, far-player hits and other out-of-scope actions. If the footage is inconclusive, leave the candidate unresolved. In clip review, use `no_shot` for a reviewed window with no near-player stroke. Omit excluded strokes from the labeled set. Model predictions alone cannot establish a label.
+
+Select completed AI labels directly from the saved match pass when building a dataset version. The labeler checks the footage when creating the marks. Keep their AI origin and the recording group’s split.
+
+# Label inventory and training readiness
+
+Before reporting how much labeled data is available or whether it is ready for training, read [model/training/README.md](model/training/README.md) and inspect the current classifier manifest it identifies. Use the manifest for counts by split and label origin. For the full local inventory, also check the AI label catalog listed in [docs/local-data.md](docs/local-data.md).
+
+Use the [dataset inventory command](model/training/README.md#print-the-dataset-inventory) to print totals, splits, and per-video label counts.
+
+Use explicit units such as selected classifier windows, AI draft marks, or usable pose windows. Multiple AI passes can label the same shots. When local files are unavailable, state which counts you could verify.
+
+# Training checkpoints
+
+Reserve every recording group in the [permanent AI test set](datasets/frozen_benchmark/README.md) for evaluation across generations, including alternate passes, cuts and re-encodes. Use the frozen windows and passages for comparisons. Select checkpoints and decoder settings on validation recordings. New dataset readers that bypass `load_manifest` must call `model.training.holdout_isolation.verify_holdout_isolation(manifest)` before training or tuning.
+
+When adding a trainer or a one-off training run, keep the finished checkpoint in the run directory and call `model.training.checkpoints.publish_checkpoint(run_directory, checkpoint)` to copy it into the repository’s Git-ignored `trained-models/` folder.
+
+# Optimization regression instructions
+
+Before changing video decoding, frame selection, preprocessing, tracking, models or performance, read [docs/optimization-regression.md](docs/optimization-regression.md) and follow its baseline/candidate validation procedure.
+
+Evaluate classifiers on held-out windows and continuous test passages. Report missed strokes, false positives and tracking failures.
+
+Preserve immutable frozen datasets and raw human labels. Equivalent optimizations must also preserve full inputs and scores; clip accuracy alone is insufficient. Keep optimization work isolated. Do not merge or deploy without explicit user authorization.

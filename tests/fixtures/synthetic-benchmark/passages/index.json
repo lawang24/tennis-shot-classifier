@@ -1,0 +1,15 @@
+{
+  "scoring": {
+    "match_tolerance_seconds": 1,
+    "tracking_tolerance_seconds": 1
+  },
+  "passages": [
+    {
+      "id": "example",
+      "start": 0,
+      "end": 20,
+      "media_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "review_file": "example.json"
+    }
+  ]
+}
