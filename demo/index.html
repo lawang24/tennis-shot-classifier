@@ -10,14 +10,11 @@
     <main>
       <header>
         <h1>Tennis Shot Classifier</h1>
-        <p id="intro">Review saved shot predictions alongside your video. Your video stays on this device.</p>
+        <p>Find the near player’s forehands, backhands and serves with the December 3 fused Stroke GRU. Your video stays on this device.</p>
       </header>
       <section class="controls" aria-label="Video analysis">
         <label class="video-input">Video <input id="file" type="file" accept="video/*,.mov,.mp4,.mkv,.webm"></label>
-        <div class="analysis-controls" hidden>
-          <label>Playing hand
-            <select id="handedness"><option value="right">Right</option><option value="left">Left</option></select>
-          </label>
+        <div class="analysis-controls">
           <label class="checkbox"><input id="mirrored" type="checkbox"> Mirrored video</label>
           <button id="run" type="button" disabled>Analyze video</button>
           <button id="cancel" type="button" hidden>Cancel</button>
@@ -26,11 +23,40 @@
       <label>View saved CLI predictions <input id="predictions" type="file" accept=".json,application/json" disabled></label>
       <progress id="progress" max="100" value="0" aria-label="Analysis progress" hidden></progress>
       <p id="status" role="status">Choose a video to get started.</p>
-      <div class="results">
-        <video id="video" controls playsinline hidden></video>
-        <section id="results" aria-labelledby="results-title" hidden>
-          <h2 id="results-title">Predicted shots</h2>
-          <p id="summary"></p>
+      <div id="player" hidden>
+        <div class="monitor">
+          <div class="screen">
+            <div class="video-frame">
+              <video id="video" controls playsinline></video>
+              <canvas id="features" aria-hidden="true" hidden></canvas>
+            </div>
+          </div>
+          <aside id="results" aria-label="Stroke analysis" hidden>
+            <div class="source-info">
+              <h2 id="source-name"></h2>
+              <p id="summary"></p>
+            </div>
+            <section aria-labelledby="counts-title">
+              <h3 id="counts-title">Counted strokes</h3>
+              <dl class="tallies">
+                <div data-stroke="forehand"><dt>Forehands</dt><dd>0</dd></div>
+                <div data-stroke="backhand"><dt>Backhands</dt><dd>0</dd></div>
+                <div data-stroke="serve"><dt>Serves</dt><dd>0</dd></div>
+              </dl>
+            </section>
+            <section id="probabilities" aria-labelledby="scores-title">
+              <h3 id="scores-title">Window probabilities</h3>
+              <div id="score-rows"></div>
+              <p id="threshold-key"></p>
+              <p id="score-time"></p>
+            </section>
+            <div class="timecode"><span>Playhead</span><span id="playhead">0:00.00</span></div>
+          </aside>
+        </div>
+        <button id="toggle-features" type="button" aria-pressed="false" aria-controls="features">Show features</button>
+        <span id="feature-key" hidden>Player joints · Ball · Racket head</span>
+        <section id="shot-log" aria-labelledby="results-title" hidden>
+          <h2 id="results-title">Detected shots <span id="count">0</span></h2>
           <ol id="shots"></ol>
         </section>
       </div>

@@ -9,8 +9,6 @@ export default defineConfig({
   build: {
     outDir: localPath('./dist'),
     emptyOutDir: true,
-    // Local setup stages model weights under demo/public for the dev server.
-    copyPublicDir: false,
   },
   server: {
     fs: {
