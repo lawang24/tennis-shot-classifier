@@ -11,15 +11,14 @@ npm run test:all
 npm run build
 ```
 
-`npm run setup` verifies the pinned models, exports numeric browser weights, and
-prepares the worker and local WASM assets. `npm run dev` runs setup automatically
-and starts the demo with live analysis.
-
-`npm run build` creates the public viewer in `dist/` using only Node.js
-dependencies. It excludes the local inference runtime even after setup has
-populated `demo/public/runtime/`. Use `npm run preview` to review the public build
-with a video and its saved CLI predictions.
+`npm run setup` verifies the four ONNX files against the fused model manifest
+and stages the worker, OpenCV.js and ONNX Runtime Web. It also prepares the legacy Tennis RNN assets used by diagnostics. Both `npm run dev` and `npm run build`
+run setup automatically. The build includes those assets in `dist/` for static
+hosting. Use `npm run preview` to analyze a video or review saved CLI predictions
+with the production build.
 
 For evaluation use the [held-out tests](../model/training/README.md#training-runs).
 For new Sol passes use the [source labeling guide](data-collection.md).
 The [data guide](local-data.md) describes the ignored local datasets.
+
+The static build includes the fused GRU, YOLO26s pose, TrackNet ball and YOLO26n segmentation weights. Inference runs in a browser worker using same-origin assets. To regenerate the ONNX files with the original local training run and tracker snapshot, run `python -m model.stroke_gru.export_browser` in the tracker environment with ONNX installed. The exporter checks the source checkpoint and tracker hashes before conversion. [Source paths and export settings](../model/stroke_gru/export_browser.py)

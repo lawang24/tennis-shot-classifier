@@ -1,7 +1,7 @@
 # Training
 
-This area trains candidate GRU checkpoints from versioned datasets. The repo
-currently ships a pretrained [Tennis RNN baseline](../../docs/model.md).
+This area trains GRU checkpoints from versioned datasets. The live demo uses the
+[December 3 fused checkpoint](../stroke_gru/browser-assets/manifest.json). The Python CLI also ships a pretrained [Tennis RNN baseline](../../docs/model.md).
 The [stroke feature pilot](../experiments/2026-11-25-stroke-feature-pilot/README.md)
 exports a small training subset. The [GRU exporter and trainer](stroke_gru_v1/README.md)
 use the reference manifest for full train and validation splits.
