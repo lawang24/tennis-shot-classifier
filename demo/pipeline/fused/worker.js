@@ -2,10 +2,11 @@ import {loadRuntime, infer, disposeOutputs} from './runtime.js';
 import {ballInput, nearPlayer, trackBall, WIDTH, HEIGHT} from './vision.js';
 import {trackRacket} from './racket.js';
 import {fillRacketGap} from './flow.js';
-import {fps, frames, packWindow} from './window.js';
+import {fps, frames, packWindow, reflectPlayingHand} from './window.js';
 
 let runtime,
   mirror,
+  leftHanded,
   canvas,
   ctx,
   previousCenter,
@@ -26,6 +27,7 @@ async function emit(row, results) {
     if (window.length === frames) {
       const input = packWindow(window);
       if (input) {
+        if (leftHanded) reflectPlayingHand(input);
         const out = await infer(runtime, 'classifier', input, [1, frames, 75]);
         try {
           prediction = {time: (outputIndex + 1 - frames / 2) / fps, scores: Array.from(out.output.data)};
@@ -82,6 +84,7 @@ self.onmessage = async ({data}) => {
     if (data.type === 'init') {
       runtime = await loadRuntime(data.base);
       mirror = data.mirrored;
+      leftHanded = data.leftHanded;
     } else if (data.type === 'frame') {
       try {
         results = await step(data);

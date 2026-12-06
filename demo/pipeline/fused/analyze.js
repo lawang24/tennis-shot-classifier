@@ -67,7 +67,7 @@ async function analyzeAttempt(url, options, signal, progress, useWebCodecs) {
       video.src = url;
     });
     duration = await sourceDuration(options.blob, video);
-    await ask({type: 'init', base, mirrored: options.mirrored});
+    await ask({type: 'init', base, mirrored: options.mirrored, leftHanded: options.leftHanded});
     progress('Tracking the player, ball and racket…', 0, {samples, poses, time: 0, duration});
     for await (const frame of nativeFrames(options.blob, video, duration, signal, useWebCodecs)) {
       collect(await ask({type: 'frame', ...frame}, [frame.bitmap]));

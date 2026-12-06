@@ -44,7 +44,7 @@ To run a different GRU checkpoint, use the Python environment containing its PyT
   --threshold 0.95 --min-gap 2 > predictions.json
 ```
 
-Choose `joints.pt` to run the pose tracker alone. To review either checkpoint in the browser, choose the same video and open `predictions.json` under **View saved CLI predictions**. A winning `no_shot` ends a stroke run. For the three-class models, every scored window assigns all its probability to stroke classes. The threshold and minimum gap determine which peaks become events. [Stroke GRU no-shot pilot and evaluated settings](model/experiments/2026-11-30-no-shot-pilot/README.md)
+Choose `joints.pt` to run the pose tracker alone. A winning `no_shot` ends a stroke run. For the three-class models, every scored window assigns all its probability to stroke classes. The threshold and minimum gap determine which peaks become events. [Stroke GRU no-shot pilot and evaluated settings](model/experiments/2026-11-30-no-shot-pilot/README.md)
 
 ## License
 

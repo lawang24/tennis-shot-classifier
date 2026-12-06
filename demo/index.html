@@ -7,30 +7,39 @@
     <link rel="stylesheet" href="./app/style.css">
   </head>
   <body>
+    <header class="masthead">
+      <h1><span class="tennis-ball" aria-hidden="true"></span>Tennis Shot Classifier</h1>
+    </header>
     <main>
-      <header>
-        <h1>Tennis Shot Classifier</h1>
-        <p>Find the near player’s forehands, backhands and serves with the December 3 fused Stroke GRU. Your video stays on this device.</p>
-      </header>
       <section class="controls" aria-label="Video analysis">
-        <label class="video-input">Video <input id="file" type="file" accept="video/*,.mov,.mp4,.mkv,.webm"></label>
-        <div class="analysis-controls">
-          <label class="checkbox"><input id="mirrored" type="checkbox"> Mirrored video</label>
-          <button id="run" type="button" disabled>Analyze video</button>
+        <div class="actions">
+          <label>Near player
+            <select id="playing-hand">
+              <option value="right">Right-handed</option>
+              <option value="left">Left-handed</option>
+            </select>
+          </label>
+          <label><input id="mirrored" type="checkbox"> Mirrored video</label>
           <button id="cancel" type="button" hidden>Cancel</button>
         </div>
+        <div class="source">
+          <label class="file-button">Open video<input id="file" type="file" accept="video/*,.mov,.mp4,.mkv,.webm"></label>
+          <span id="selected-file"></span>
+          <span class="privacy">Your video stays on this device.</span>
+        </div>
       </section>
-      <label>View saved CLI predictions <input id="predictions" type="file" accept=".json,application/json" disabled></label>
-      <progress id="progress" max="100" value="0" aria-label="Analysis progress" hidden></progress>
-      <p id="status" role="status">Choose a video to get started.</p>
+      <div class="status-line">
+        <span id="status" role="status"></span>
+        <progress id="progress" max="100" value="0" aria-label="Analysis progress" hidden></progress>
+      </div>
       <div id="player" hidden>
         <div class="monitor">
-          <div class="screen">
+          <section class="screen" aria-label="Video playback">
             <div class="video-frame">
-              <video id="video" controls playsinline></video>
+              <video id="video" aria-label="Tennis footage" controls playsinline></video>
               <canvas id="features" aria-hidden="true" hidden></canvas>
             </div>
-          </div>
+          </section>
           <aside id="results" aria-label="Stroke analysis" hidden>
             <div class="source-info">
               <h2 id="source-name"></h2>
@@ -53,12 +62,17 @@
             <div class="timecode"><span>Playhead</span><span id="playhead">0:00.00</span></div>
           </aside>
         </div>
-        <button id="toggle-features" type="button" aria-pressed="false" aria-controls="features">Show features</button>
-        <span id="feature-key" hidden>Player joints · Ball · Racket head</span>
-        <section id="shot-log" aria-labelledby="results-title" hidden>
-          <h2 id="results-title">Detected shots <span id="count">0</span></h2>
+        <div class="feature-controls">
+          <button id="toggle-features" type="button" aria-pressed="false" aria-controls="features">Show features</button>
+          <span id="feature-key" hidden>Player joints · Ball · Racket head</span>
+        </div>
+        <details id="shot-log" hidden>
+          <summary>Detected shots <span id="count">0</span></summary>
           <ol id="shots"></ol>
-        </section>
+        </details>
+        <footer>
+          <button id="download-results" type="button" disabled>Download results</button>
+        </footer>
       </div>
     </main>
     <script type="module" src="./app/main.js"></script>

@@ -7,7 +7,7 @@ import {test} from 'node:test';
 import {fileURLToPath} from 'node:url';
 import {build} from 'vite';
 
-test('the public demo ships the analysis runtime and the saved-predictions option', async t => {
+test('the public demo ships the analysis runtime and the results download', async t => {
   const outDir = await mkdtemp(join(tmpdir(), 'tennis-public-build-'));
   t.after(() => rm(outDir, {recursive: true, force: true}));
   const staged = new URL('../../demo/public/runtime/', import.meta.url);
@@ -22,8 +22,10 @@ test('the public demo ships the analysis runtime and the saved-predictions optio
   });
 
   const html = await readFile(join(outDir, 'index.html'), 'utf8');
-  assert.match(html, /Analyze video/);
-  assert.match(html, /View saved CLI predictions/);
+  assert.match(html, /Open video/);
+  assert.match(html, /<select id="playing-hand">\s*<option value="right">Right-handed<\/option>\s*<option value="left">Left-handed<\/option>/);
+  assert.doesNotMatch(html, /id="run"|Analyze video/);
+  assert.match(html, /<button id="download-results" type="button" disabled>Download results<\/button>/);
   assert.match(html, /Show features/);
   assert.match(html, /Detected shots/);
   assert.deepEqual(await readdir(runtime), ['stroke-gru']);

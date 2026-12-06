@@ -2,6 +2,30 @@ import spec from '../../../model/stroke_gru/spec.json' with {type: 'json'};
 
 export const {fps, frames} = spec;
 const channels = spec.joints.length * spec.joint_channels.length + spec.object_channels.length;
+const jointWidth = spec.joint_channels.length;
+const objectStart = spec.joints.length * jointWidth;
+const xChannels = [...spec.joints.map((_, i) => i * jointWidth), objectStart, objectStart + 3];
+
+// Reflect the packed classifier input in place. Playback uses the original observations.
+export function reflectPlayingHand(input) {
+  for (let base = 0; base < input.length; base += channels) {
+    // After the nose, COCO joints come in anatomical left/right pairs.
+    for (let joint = 1; joint < spec.joints.length; joint += 2) {
+      const left = base + joint * jointWidth;
+      const right = left + jointWidth;
+      for (let c = 0; c < jointWidth; c++) {
+        const value = input[left + c];
+        input[left + c] = input[right + c];
+        input[right + c] = value;
+      }
+    }
+    // The origin is the hip midpoint. Missing observations stay zero.
+    for (const offset of xChannels) {
+      const x = base + offset;
+      if (input[x] !== 0) input[x] = -input[x];
+    }
+  }
+}
 
 // Rows use COCO joint order, with x, y and confidence interleaved.
 // Joint channels come first, followed by the seven ball and racket channels.

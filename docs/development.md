@@ -14,7 +14,7 @@ npm run build
 `npm run setup` verifies the four ONNX files against the fused model manifest
 and stages the worker, OpenCV.js and ONNX Runtime Web. Both `npm run dev` and `npm run build`
 run setup automatically. The build includes those assets in `dist/` for static
-hosting. Use `npm run preview` to analyze a video or review saved CLI predictions
+hosting. Use `npm run preview` to analyze a video and download the resulting predictions
 with the production build.
 
 For evaluation use the [held-out tests](../model/training/README.md#training-runs).

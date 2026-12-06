@@ -4,12 +4,14 @@ import {detectOptions, centerDelay} from '../pipeline/fused/config.js';
 import {createStrokeCounter, createPlaybackCounter, displayedShots, sampleAt} from './scores.js';
 
 const fileInput = document.querySelector('#file');
-const predictionsInput = document.querySelector('#predictions');
+const downloadButton = document.querySelector('#download-results');
+let completedReport;
 const video = document.querySelector('#video');
 const player = document.querySelector('#player');
 const overlay = createFeatureOverlay(video, document.querySelector('#features'),
   document.querySelector('#toggle-features'), document.querySelector('#feature-key'));
-const runButton = document.querySelector('#run');
+const mirrored = document.querySelector('#mirrored');
+const playingHand = document.querySelector('#playing-hand');
 const cancelButton = document.querySelector('#cancel');
 const progress = document.querySelector('#progress');
 const status = document.querySelector('#status');
@@ -50,7 +52,7 @@ const bars = manifest.classes.map(name => {
   return {bar, value};
 });
 
-let url, active, samples = [], lastSample, playbackCounts;
+let videoFile, url, active, samples = [], lastSample, playbackCounts;
 
 function clockTime(time) {
   const hundredths = Math.floor(time * 100);
@@ -81,8 +83,11 @@ function renderScores(time) {
 }
 
 function clearPanel() {
+  completedReport = undefined;
+  downloadButton.disabled = true;
   overlay.reset();
   results.hidden = shotLog.hidden = true;
+  shotLog.open = false;
   playbackCounts = undefined;
   renderCounts({forehand: 0, backhand: 0, serve: 0});
   playhead.textContent = clockTime(0);
@@ -139,73 +144,47 @@ function showResults(result) {
   renderFrame(video.currentTime);
 }
 
-predictionsInput.addEventListener('change', async () => {
-  const file = predictionsInput.files[0], source = fileInput.files[0];
-  if (!file || !source) return;
-  active?.abort();
-  clearPanel();
-  const controller = new AbortController();
-  active = controller;
-  try {
-    const report = JSON.parse(await file.text());
-    if (active !== controller) return;
-    if (report.source && report.source !== source.name) {
-      throw new Error(`Choose the source video for these predictions: ${report.source}`);
-    }
-    if (typeof report.model !== 'string' || !Number.isInteger(report.classifiedWindows) ||
-        report.classifiedWindows < 0 || !Array.isArray(report.events) ||
-        !report.events.every(e => e && Number.isFinite(e.time) && e.time >= 0 && typeof e.stroke === 'string')) {
-      throw new Error('Choose a predictions JSON file produced by the Python CLI.');
-    }
-    showResults(report);
-    status.textContent = 'Showing saved predictions.';
-  } catch (error) {
-    if (active === controller) {
-      results.hidden = true;
-      status.textContent = error.message;
-    }
-  } finally {
-    if (active === controller) {
-      active = undefined;
-      runButton.disabled = false;
-      cancelButton.hidden = progress.hidden = true;
-      predictionsInput.value = '';
-    }
-  }
+downloadButton.addEventListener('click', () => {
+  if (!completedReport) return;
+  const json = JSON.stringify(completedReport, (_, value) =>
+    ArrayBuffer.isView(value) ? Array.from(value) : value);
+  const href = URL.createObjectURL(new Blob([json], {type: 'application/json'}));
+  const link = document.createElement('a');
+  link.href = href;
+  link.download = completedReport.source.replace(/\.[^.]+$/, '') + '-predictions.json';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(href), 1000);
 });
 
 fileInput.addEventListener('change', () => {
-  active?.abort();
-  active = undefined;
-  clearPanel();
-  video.pause();
-  video.removeAttribute('src');
-  video.load();
-  if (url) URL.revokeObjectURL(url);
   const file = fileInput.files[0];
-  sourceName.textContent = file?.name ?? '';
-  url = file ? URL.createObjectURL(file) : undefined;
-  if (url) video.src = url;
-  player.hidden = !url;
-  runButton.disabled = predictionsInput.disabled = !url;
-  predictionsInput.value = '';
-  cancelButton.hidden = progress.hidden = results.hidden = true;
-  status.textContent = file ? 'Video ready.' : 'Choose a video to get started.';
+  if (!file) return;
+  videoFile = file;
+  // Allow the same file to be opened again after a canceled or failed run.
+  fileInput.value = '';
+  if (url) URL.revokeObjectURL(url);
+  url = URL.createObjectURL(file);
+  video.src = url;
+  sourceName.textContent = file.name;
+  document.querySelector('#selected-file').textContent = file.name;
+  player.hidden = false;
+  runAnalysis();
 });
 
 cancelButton.addEventListener('click', () => active?.abort());
-runButton.addEventListener('click', runAnalysis);
+mirrored.addEventListener('change', runAnalysis);
+playingHand.addEventListener('change', runAnalysis);
 
 async function runAnalysis() {
-  const blob = fileInput.files[0];
-  if (!blob || active) return;
+  if (!videoFile) return;
+  active?.abort();
   const controller = new AbortController();
   active = controller;
   clearPanel();
   video.pause();
   video.currentTime = 0;
   video.controls = false;
-  runButton.disabled = true;
+  status.textContent = 'Starting analysis…';
   results.hidden = probabilities.hidden = false;
   summary.textContent = `${manifest.model}`;
   renderScores(0);
@@ -214,9 +193,10 @@ async function runAnalysis() {
   cancelButton.hidden = progress.hidden = false;
   progress.value = 0;
   const options = {
-    blob,
+    blob: videoFile,
     assetBase: import.meta.env.BASE_URL,
-    mirrored: document.querySelector('#mirrored').checked,
+    mirrored: mirrored.checked,
+    leftHanded: playingHand.value === 'left',
   };
   try {
     const {analyzeVideo} = await import('../pipeline/fused/analyze.js');
@@ -248,6 +228,8 @@ async function runAnalysis() {
     if (active !== controller) return;
     samples = result.samples;
     showResults(result);
+    completedReport = {source: videoFile.name, leftHanded: options.leftHanded, mirrored: options.mirrored, ...result};
+    downloadButton.disabled = false;
     const first = displayedShots(result.events)[0];
     video.currentTime = first?.time ?? 0;
     renderScores(video.currentTime);
@@ -261,7 +243,6 @@ async function runAnalysis() {
     if (active === controller) {
       active = undefined;
       video.controls = true;
-      runButton.disabled = false;
       cancelButton.hidden = progress.hidden = true;
     }
   }
