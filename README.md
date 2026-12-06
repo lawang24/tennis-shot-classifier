@@ -1,10 +1,9 @@
 # Tennis Shot Classifier
 
-Extract and classify your tennis shots from footage. All local, private, and free in the browser. 
+Extract and classify your tennis shots from footage. All local, private, and free in the browser.
 [Open the live demo](https://lawang24.github.io/tennis-shot-classifier/)
 
-This is intended to work on camera angle from behind the player, not requiring a fixed broadcast or camera angle (aerial, corner of court, etc.)
-
+This is intended to work on camera angle from behind the player, not requiring a fixed broadcast or camera angle (aerial, corner of court, etc.) Currently detects forehands, backhands, and serves. This can be used for further processing / applications built on top without retraining a model. 
 
 ### Court Level
 ![The stroke counter records Fonseca’s serve and both forehands.](docs/media/alcaraz-fonseca-three-shots-readme.gif)
