@@ -3,7 +3,7 @@
 Extract and classify your tennis shots from footage. All local, private, and free in the browser. 
 [Open the live demo](https://lawang24.github.io/tennis-shot-classifier/)
 
-While other packages that require a fixed angle, this should work on camera angle from behind the player (iphone recording, to the side, etc.)
+This is intended to work on camera angle from behind the player, not requiring a fixed broadcast or camera angle (aerial, corner of court, etc.)
 
 
 ### Court Level
@@ -14,6 +14,8 @@ While other packages that require a fixed angle, this should work on camera angl
 
 ### Aerial View
 ![The overlay tracks the near player through two consecutive backhands.](docs/media/tiafoe-dimitrov-readme.gif)
+
+**Original videos** · [Alcaraz vs. Fonseca](https://www.youtube.com/watch?v=5gj4iLvsQOo) (Tennis TV) · [Nadal vs. Rune](https://www.youtube.com/watch?v=bOW5C-0a5QQ) (Tennis Section) · [Tiafoe vs. Dimitrov](https://commons.wikimedia.org/wiki/File:2024_US_Open._Grigor_Dimitrov_vs._Frances_Tiafoe.webm) (Oleg Yunakov, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), cropped and trimmed with tracking overlay).
 
 ## Run from Python
 
