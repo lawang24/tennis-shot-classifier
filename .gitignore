@@ -19,6 +19,9 @@ outputs/
 datasets/
 /experiments/
 
+# Retired local classifier
+/model/_antoine_tennis_rnn_basline/
+
 # Downloaded benchmark weights
 /benchmarks/
 # Older checkouts may still have a local weight cache here

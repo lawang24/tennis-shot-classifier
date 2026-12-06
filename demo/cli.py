@@ -4,33 +4,32 @@ import argparse
 import json
 from pathlib import Path
 
-from demo.events.events import DEFAULT_MIN_GAP, DEFAULT_THRESHOLD
 from demo.pipeline import recognize_video
-from model.tennis_rnn.assets import model_directory, setup_models
+from model.stroke_gru.release import MANIFEST, verify_assets
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Classify tennis shots in a video.")
     commands = parser.add_subparsers(dest="command", required=True)
-    setup = commands.add_parser("setup", help="Download and verify the pinned model weights.")
-    setup.add_argument("--model-dir", type=Path)
+    setup = commands.add_parser("setup", help="Verify the bundled fused Stroke GRU and its trackers.")
+    setup.add_argument("--model-dir", type=Path, help="Install or verify the released ONNX files in this directory.")
     predict = commands.add_parser("predict", help="Print shot predictions as JSON.")
     predict.add_argument("video", type=Path)
-    predict.add_argument("--model-dir", type=Path)
-    predict.add_argument("--handedness", choices=["right", "left"], default="right")
+    predict.add_argument("--model-dir", type=Path, help="Directory containing a copy of the released ONNX files.")
     predict.add_argument("--mirrored", action="store_true", help="The source video is horizontally mirrored.")
     predict.add_argument("--limit", type=float, help="Analyze only the first N seconds.")
     predict.add_argument("--checkpoint", type=Path, help="Use a trained stroke GRU .pt checkpoint.")
     predict.add_argument("--trackers", type=Path, help="Stroke GRU tracker code and weights directory.")
-    predict.add_argument("--threshold", type=float, default=DEFAULT_THRESHOLD, help="Minimum stroke probability (default .98).")
-    predict.add_argument("--min-gap", type=float, default=DEFAULT_MIN_GAP, help="Minimum seconds between events (default 2).")
+    predict.add_argument("--threshold", type=float, help=f"Minimum stroke probability (release default {MANIFEST['threshold']}).")
+    predict.add_argument("--min-gap", type=float, help=f"Minimum seconds between events (release default {MANIFEST['minGap']}).")
     args = parser.parse_args(argv)
     try:
         if args.command == "setup":
-            setup_models(model_directory(args.model_dir))
+            directory = verify_assets(args.model_dir, install_missing=True)
+            print(f"Verified {MANIFEST['model']} in {directory}")
         else:
             result = recognize_video(
-                args.video, model_dir=args.model_dir, handedness=args.handedness,
+                args.video, model_dir=args.model_dir,
                 mirrored=args.mirrored, limit=args.limit, checkpoint=args.checkpoint, trackers=args.trackers,
                 threshold=args.threshold, min_gap=args.min_gap
             )

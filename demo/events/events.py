@@ -3,11 +3,6 @@ import math
 
 import numpy as np
 
-from model.tennis_rnn.classifier import CLASSES, FPS
-
-DEFAULT_THRESHOLD = .98
-DEFAULT_MIN_GAP = 2.0
-
 
 def detect_events(times, scores, duration, classes, *, threshold, min_gap, before=1.2, after=.9, fps=30):
     """One peak per confident class run, followed by cross-class suppression."""
@@ -44,10 +39,11 @@ def detect_events(times, scores, duration, classes, *, threshold, min_gap, befor
     return events
 
 
-def decode_scores(times, scores, duration, threshold=DEFAULT_THRESHOLD, min_gap=DEFAULT_MIN_GAP, before=1.2, after=.9):
+def decode_scores(times, scores, duration, threshold=.98, min_gap=2.0, before=1.2, after=.9):
     """Preserve the released demo's event format and serve display policy."""
-    events = detect_events(times, scores, duration, CLASSES, threshold=threshold,
-                           min_gap=min_gap, before=before, after=after, fps=FPS)
+    classes = ("backhand", "forehand", "neutral", "serve")
+    events = detect_events(times, scores, duration, classes, threshold=threshold,
+                           min_gap=min_gap, before=before, after=after, fps=30)
     for event in events:
         label = event["stroke"]
         event.update(stroke="unknown" if label == "serve" else label, include=label != "serve",

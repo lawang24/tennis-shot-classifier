@@ -6,7 +6,6 @@ import sys
 
 import cv2
 import numpy as np
-import torch
 
 from model.stroke_gru import SPEC
 
@@ -50,8 +49,12 @@ def read_window(path, anchor):
 
 
 def near_pose(result, extract_poses, previous):
+    return select_near_pose(extract_poses(result, 12), previous)
+
+
+def select_near_pose(poses, previous):
     best, score = None, -np.inf
-    for pose in extract_poses(result, 12):
+    for pose in poses:
         x0, y0, x1, y1 = pose["box"]
         height = y1 - y0
         if y1 < RASTER[1] * 0.57 or height < RASTER[1] * 0.085:
@@ -66,6 +69,17 @@ def near_pose(result, extract_poses, previous):
 
 
 def racket_observation(model, pose, frame, ellipse_from_mask, device):
+    def detections(crop):
+        result = model.predict(crop, imgsz=640, conf=0.2, classes=[38], device=device, verbose=False)[0]
+        if result.masks is not None:
+            for polygon, score in zip(result.masks.xy, result.boxes.conf.cpu().numpy()):
+                yield [polygon], score
+
+    return select_racket(pose, frame, detections, ellipse_from_mask)
+
+
+def select_racket(pose, frame, detections, ellipse_from_mask):
+    """Select a plausible racket head from the wrist-centered segmentation crop."""
     if pose is None:
         return None
     wrists = pose["keypoints"][[9, 10]]
@@ -78,17 +92,15 @@ def racket_observation(model, pose, frame, ellipse_from_mask, device):
     low = np.maximum(0, np.floor([x0 - padding, y0 - padding])).astype(int)
     high = np.minimum(RASTER, np.ceil([x1 + padding, y1 + padding])).astype(int)
     crop = frame[low[1]:high[1], low[0]:high[0]]
-    result = model.predict(crop, imgsz=640, conf=0.2, classes=[38], device=device, verbose=False)[0]
-    if result.masks is None:
-        return None
     candidates = []
-    for polygon, score in zip(result.masks.xy, result.boxes.conf.cpu().numpy()):
-        polygon = polygon + low
+    for contours, score in detections(crop):
+        contours = [points + low for points in contours]
+        polygon = np.concatenate(contours)
         origin = np.maximum(0, np.floor(polygon.min(axis=0) - 2)).astype(int)
         limit = np.minimum(RASTER, np.ceil(polygon.max(axis=0) + 3)).astype(int)
         width, depth = limit - origin
         mask = np.zeros((depth, width), np.uint8)
-        cv2.fillPoly(mask, [np.rint(polygon - origin).astype(np.int32)], 255)
+        cv2.fillPoly(mask, [np.rint(points - origin).astype(np.int32) for points in contours], 255)
         ellipse = ellipse_from_mask(mask, origin)
         if ellipse is None:
             continue
@@ -153,6 +165,7 @@ class Trackers:
         os.environ["YOLO_CONFIG_DIR"] = str(config)
         sys.path.insert(0, str(legacy))
         import pose_pipeline
+        import torch
         from ultralytics import __version__ as yolo_version
 
         self.pose = pose_pipeline.load_yolo(str(legacy / POSE_WEIGHT))
@@ -174,6 +187,16 @@ class Trackers:
         result = self.pose.predict(frame, imgsz=960, conf=0.25, device=self.device, verbose=False)[0]
         return near_pose(result, self.pose_helpers.extract_pose_detections, previous)
 
+    def track_ball(self, frame, previous, oldest, last_xy):
+        return self.ball_helpers.detect_ball(self.ball, frame, previous, oldest, last_xy, self.device, 60)
+
+    def track_racket(self, frame, pose):
+        return racket_observation(self.segmentation, pose, frame, self.racket_helpers.ellipse_from_mask, self.device)
+
+    @property
+    def flow_predict(self):
+        return self.racket_helpers.flow_predict
+
     def extract(self, frames, first, indices, times, grid):
         """Collect the joint and object observations for an offline training window."""
         views = [frames[index - first] for index in indices]
@@ -189,19 +212,14 @@ class Trackers:
             offset = index - first
             if previous_index != index - 1:
                 previous_ball = (None, None)
-            ball = self.ball_helpers.detect_ball(
-                self.ball, frame, frames[offset - 1], frames[offset - 2],
-                previous_ball, self.device, 60,
-            )
+            ball = self.track_ball(frame, frames[offset - 1], frames[offset - 2], previous_ball)
             previous_ball, previous_index = ball, index
-            racket = racket_observation(
-                self.segmentation, pose, frame, self.racket_helpers.ellipse_from_mask, self.device
-            )
+            racket = self.track_racket(frame, pose)
             picks[index] = (pose, ball, racket)
         rackets = {}
         if self.fused:
             rackets = dict(zip(unique, rackets_with_flow(
-                [picks[index][2] for index in unique], native_views, self.racket_helpers.flow_predict
+                [picks[index][2] for index in unique], native_views, self.flow_predict
             )))
         rows = []
         for index, time, sample in zip(indices, times, grid):

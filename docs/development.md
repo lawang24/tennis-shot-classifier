@@ -12,7 +12,7 @@ npm run build
 ```
 
 `npm run setup` verifies the four ONNX files against the fused model manifest
-and stages the worker, OpenCV.js and ONNX Runtime Web. It also prepares the legacy Tennis RNN assets used by diagnostics. Both `npm run dev` and `npm run build`
+and stages the worker, OpenCV.js and ONNX Runtime Web. Both `npm run dev` and `npm run build`
 run setup automatically. The build includes those assets in `dist/` for static
 hosting. Use `npm run preview` to analyze a video or review saved CLI predictions
 with the production build.

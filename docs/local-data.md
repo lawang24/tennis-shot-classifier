@@ -13,10 +13,11 @@ Git-ignored `datasets/` directory. Store generated run outputs in `outputs/runs/
 | `outputs/dataset-layout-history/before-match-folders/datasets/` | Historical v2 layout and original batch evidence used by earlier experiments | Keep it with the runs that cite the previous manifest hash. Older callers and in-progress labelers have compatibility links. |
 | `outputs/runs/` | New generated features, model checkpoints, predictions, and evaluation evidence | Back up runs needed for reproduction. |
 | `trained-models/<run>/` | Training automatically copies finished stroke classifier checkpoints here, grouped by run | Restore from the run’s `gru/` folder. The no-shot pilot stores its originals in `candidate/gru/`. |
-| `trained-models/antoine-tennis-rnn/` | Antoine Keller’s pretrained classifier, its browser export, and the MoveNet pose model it uses | Copy `tennis_rnn.h5`, `weights.json`, and `movenet.tflite` from `benchmarks/tennis-rnn/` after setup. |
+| `trained-models/antoine-tennis-rnn/` | Antoine Keller’s pretrained classifier, its browser export, and the MoveNet pose model it uses | Copy `tennis_rnn.h5`, `weights.json`, and `movenet.tflite` from the archived `benchmarks/tennis-rnn/` cache. |
 | Other `outputs/` subdirectories | May contain exports, score caches, or manual reviews | Inspect before cleanup; retain edited shot lists and any evidence referenced by reports. |
 | `model/experiments/` | Committed historical reports and prediction snapshots | Restore tracked files from Git; preserve any additional local raw evidence separately. |
-| `benchmarks/tennis-rnn/`, `demo/public/runtime/` | Downloaded verified models and generated browser runtime | Recreate using the documented setup commands; preserve frozen copies used as experiment evidence. |
+| `model/_antoine_tennis_rnn_basline/`, `benchmarks/tennis-rnn/` | Archived Antoine baseline code and downloaded weights | Back up these local files with the historical runs that use them. |
+| `demo/public/runtime/` | Staged browser runtime | Recreate with `npm run setup`. |
 | `dist/`, `node_modules/`, `.venv/`, Python caches | Build output, installed dependencies, caches | Recreate from source and lockfiles. |
 
 ## Retired human label collections

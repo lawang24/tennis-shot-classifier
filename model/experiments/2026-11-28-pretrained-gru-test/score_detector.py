@@ -1,4 +1,5 @@
 """Replay the released event decoder on the held-out test's saved window scores."""
+from hashlib import sha256
 import json
 from collections import Counter
 from pathlib import Path
@@ -6,8 +7,10 @@ from pathlib import Path
 import numpy as np
 
 from demo.events.events import decode_scores
-from model.tennis_rnn.assets import checksum
-from model.tennis_rnn.classifier import CLASSES, FPS, WINDOW
+
+# Fixed conventions of the archived detector that produced the saved scores.
+CLASSES = ("backhand", "forehand", "neutral", "serve")
+FPS = WINDOW = 30
 
 ROOT = Path(__file__).resolve().parents[3]
 RUN = ROOT / "outputs/runs/pretrained-gru-v2-test-20261128"
@@ -69,7 +72,7 @@ def main():
     manifest = json.loads(manifest_path.read_text())
     scores_path = RUN / "predictions.json"
     saved = json.loads(scores_path.read_text())
-    if checksum(manifest_path) != saved["manifest_sha256"] or tuple(saved["score_order"]) != CLASSES:
+    if sha256(manifest_path.read_bytes()).hexdigest() != saved["manifest_sha256"] or tuple(saved["score_order"]) != CLASSES:
         raise ValueError("Saved scores do not match the held-out manifest or decoder class order")
     expected = manifest["splits"]["test"]["events"]
     clips = []
@@ -84,7 +87,7 @@ def main():
             groups.setdefault(row[key], []).append(row)
     summary = {name: summarize(rows, manifest["classes"]) for name, rows in groups.items()}
     report = {
-        "manifest_sha256": saved["manifest_sha256"], "saved_scores_sha256": checksum(scores_path),
+        "manifest_sha256": saved["manifest_sha256"], "saved_scores_sha256": sha256(scores_path.read_bytes()).hexdigest(),
         "threshold": THRESHOLD, "score_order": CLASSES, "summary": summary, "clips": clips,
     }
     (RUN / "detector-peak-98.json").write_text(json.dumps(report, indent=2) + "\n")

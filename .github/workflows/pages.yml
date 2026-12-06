@@ -21,7 +21,6 @@ jobs:
         with:
           node-version: '22'
           cache: npm
-      - uses: astral-sh/setup-uv@v10.4.2
       - run: npm ci
       - run: npm run build
       - run: npm test

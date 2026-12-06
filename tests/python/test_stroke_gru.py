@@ -8,8 +8,8 @@ from unittest.mock import Mock, patch
 import numpy as np
 
 
-@unittest.skipUnless(find_spec("torch"), "requires the stroke GRU environment")
 class StrokeGRUTests(unittest.TestCase):
+    @unittest.skipUnless(find_spec("torch"), "requires the stroke GRU environment")
     def test_existing_checkpoint_format_returns_named_probabilities(self):
         import torch
         from model.stroke_gru.classifier import CHANNELS, FRAMES, Checkpoint, StrokeGRU
@@ -59,12 +59,13 @@ class StrokeGRUTests(unittest.TestCase):
                 trackers.track_pose.return_value = (None, None)
                 ball_calls = []
 
-                def detect_ball(model, frame, prev1, prev2, previous_ball, device, max_jump):
+                def detect_ball(frame, prev1, prev2, previous_ball):
                     index = frame_index(frame)
                     ball_calls.append((index, frame_index(prev1), frame_index(prev2), previous_ball))
                     return (index, 0)
 
-                trackers.ball_helpers.detect_ball.side_effect = detect_ball
+                trackers.track_ball.side_effect = detect_ball
+                trackers.track_racket.return_value = None
                 with patch("demo.pipeline.stroke_gru.cv2.VideoCapture", return_value=capture), \
                      patch("demo.pipeline.stroke_gru.RASTER", (1, 1)), \
                      patch("demo.pipeline.stroke_gru.cv2.resize", side_effect=lambda image, size: image):

@@ -1,29 +1,16 @@
 // Prepare the local browser inference assets used by the demo and evaluation.
-import {mkdir, copyFile, readdir, readFile} from 'node:fs/promises';
+import {mkdir, copyFile, rm, readFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import {fileURLToPath} from 'node:url';
 import {dirname, resolve} from 'node:path';
-import {spawnSync} from 'node:child_process';
 import {build} from 'esbuild';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const runtime = resolve(root, 'demo/public/runtime');
-const prepared = spawnSync('uv', ['run', '--locked', 'python', '-m', 'model.tennis_rnn.export'], {cwd: root, stdio: 'inherit'});
-if (prepared.error || prepared.status !== 0) throw new Error('Model setup failed. Install uv, then run uv sync --locked.');
-const tflite = resolve(root, 'node_modules/@tensorflow/tfjs-tflite/wasm');
-await mkdir(resolve(runtime, 'tflite'), {recursive: true});
-for (const name of await readdir(tflite)) {
-  if (/\.(wasm|js)$/.test(name)) await copyFile(resolve(tflite, name), resolve(runtime, 'tflite', name));
+// Remove files staged by previous releases before Vite copies public/.
+for (const name of ['tennis-worker.js', 'tennis-rnn', 'tflite']) {
+  await rm(resolve(runtime, name), {recursive: true, force: true});
 }
-await mkdir(resolve(runtime, 'tennis-rnn'), {recursive: true});
-for (const name of ['weights.json', 'movenet.tflite']) {
-  await copyFile(resolve(root, 'benchmarks/tennis-rnn', name), resolve(runtime, 'tennis-rnn', name));
-}
-await build({
-  entryPoints: [resolve(root, 'demo/pipeline/tennis.worker.js')],
-  outfile: resolve(runtime, 'tennis-worker.js'), bundle: true, format: 'iife', minify: true,
-});
-console.log('Tennis RNN browser assets are ready.');
 
 const fused = resolve(runtime, 'stroke-gru');
 await mkdir(fused, {recursive: true});

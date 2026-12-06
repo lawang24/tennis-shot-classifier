@@ -1,11 +1,19 @@
 # Tennis Shot Classifier
 
-Extract and classify your tennis shots from raw footage.
+Extract and classify your tennis shots from footage. All local, private, and free in the browser. 
+[Open the live demo](https://lawang24.github.io/tennis-shot-classifier/)
 
-Unlike other packages that require a fixed angle, this should work on any courtside camera angle (iphone recording etc.).
+While other packages that require a fixed angle, this should work on camera angle from behind the player (iphone recording, to the side, etc.)
 
-Analyze court-level tennis footage locally in your browser or with the Python CLI. [Open the live demo](https://lawang24.github.io/tennis-shot-classifier/)
 
+### Court Level
+![The stroke counter records Fonseca’s serve and both forehands.](docs/media/alcaraz-fonseca-three-shots-readme.gif)
+
+### Off-center
+![The stroke counter records Nadal’s left-handed serve and his first forehand after the return.](docs/media/nadal-rune-readme.gif)
+
+### Aerial View
+![The overlay tracks the near player through two consecutive backhands.](docs/media/tiafoe-dimitrov-readme.gif)
 
 ## Run from Python
 
@@ -15,7 +23,7 @@ uv run tennis-shot-classifier setup
 uv run tennis-shot-classifier predict /path/to/match.mp4 > predictions.json
 ```
 
-Setup downloads and verifies the pinned weights. Prediction prints JSON with the analyzed duration, model, number of classified windows, and timestamped events. A zero window count means tracking yielded too little input to classify. Use `--handedness left` for the baseline's left-handed feature transform or `--mirrored` for horizontally flipped footage. The released baseline reports a serve-like event as `unknown`. [Output fields](docs/model.md)
+The CLI and browser use the same bundled fused Stroke GRU and pose, ball, and racket trackers. Setup verifies their checksums. Prediction prints JSON with the model identity, analyzed duration, number of classified windows, and timestamped forehands, backhands, and serves. Use `--mirrored` for horizontally flipped footage. [Output fields](docs/model.md)
 
 ```python
 from demo.pipeline import recognize_video
@@ -25,7 +33,7 @@ for event in result["events"]:
     print(event["time"], event["stroke"], event["score"])
 ```
 
-To run a trained GRU, use the Python environment containing its PyTorch and YOLO tracker dependencies. Pass the checkpoint and the matching tracker directory from the training run. For example, from a checkout with the Stroke GRU no-shot pilot artifacts:
+To run a different GRU checkpoint, use the Python environment containing its PyTorch and YOLO tracker dependencies. Pass the checkpoint and the matching tracker directory from the training run. For example, from a checkout with the Stroke GRU no-shot pilot artifacts:
 
 ```sh
 /path/to/tracker-env/bin/python -m demo.cli predict match.mp4 \
@@ -34,7 +42,7 @@ To run a trained GRU, use the Python environment containing its PyTorch and YOLO
   --threshold 0.95 --min-gap 2 > predictions.json
 ```
 
-Choose `joints.pt` to run the pose tracker alone. To review either checkpoint in the browser, choose the same video and open `predictions.json` under **View saved CLI predictions**. A winning `neutral` or `no_shot` ends a stroke run. For the three-class models, every scored window assigns all its probability to stroke classes. The threshold and minimum gap determine which peaks become events. [Stroke GRU no-shot pilot and evaluated settings](model/experiments/2026-11-30-no-shot-pilot/README.md)
+Choose `joints.pt` to run the pose tracker alone. To review either checkpoint in the browser, choose the same video and open `predictions.json` under **View saved CLI predictions**. A winning `no_shot` ends a stroke run. For the three-class models, every scored window assigns all its probability to stroke classes. The threshold and minimum gap determine which peaks become events. [Stroke GRU no-shot pilot and evaluated settings](model/experiments/2026-11-30-no-shot-pilot/README.md)
 
 ## License
 

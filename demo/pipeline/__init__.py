@@ -1,33 +1,35 @@
-"""Python video demo for Tennis RNN and locally trained stroke GRU checkpoints."""
-
+"""Python video inference with the released fused Stroke GRU or a research checkpoint."""
 import math
 from pathlib import Path
-from types import SimpleNamespace
 
 import cv2
 
-from demo.events.events import DEFAULT_MIN_GAP, DEFAULT_THRESHOLD, decode_scores
-from model.tennis_rnn.assets import MODEL_VERSION
-from .tennis_rnn import collect_scores
+from model.stroke_gru.release import MANIFEST, asset_directory
+from .stroke_gru import recognize_checkpoint, recognize_release
 
 __all__ = ["recognize_video"]
 
 
 def recognize_video(
-    video, *, model_dir=None, handedness="right", mirrored=False, limit=None,
-    checkpoint=None, trackers=None, threshold=DEFAULT_THRESHOLD, min_gap=DEFAULT_MIN_GAP,
+    video, *, model_dir=None, mirrored=False, limit=None, checkpoint=None, trackers=None,
+    threshold=None, min_gap=None,
 ):
-    """Run the selected classifier and return source-time shot events."""
-    if handedness not in {"left", "right"} or not isinstance(mirrored, bool):
-        raise ValueError("Choose left or right handedness and a boolean mirroring flag")
+    """Classify a video and return source-time shot events."""
+    if not isinstance(mirrored, bool):
+        raise ValueError("Mirroring must be a boolean")
     if limit is not None and (not math.isfinite(limit) or limit <= 0):
         raise ValueError("Video limit must be a finite positive number")
-    if not 0 < threshold <= 1 or not math.isfinite(min_gap) or min_gap <= 0:
-        raise ValueError("Choose a threshold in (0, 1] and a positive minimum gap")
     if (checkpoint is None) != (trackers is None):
         raise ValueError("Supply both a stroke GRU checkpoint and its tracker directory")
-    if checkpoint is not None and (model_dir is not None or handedness != "right"):
-        raise ValueError("The model directory and handedness transform apply only to Tennis RNN")
+    if checkpoint is not None and model_dir is not None:
+        raise ValueError("Choose either a released ONNX model directory or a research checkpoint")
+    # Existing research checkpoints retain their original decoder defaults.
+    if threshold is None:
+        threshold = MANIFEST["threshold"] if checkpoint is None else .98
+    if min_gap is None:
+        min_gap = MANIFEST["minGap"] if checkpoint is None else 2.0
+    if not 0 < threshold <= 1 or not math.isfinite(min_gap) or min_gap <= 0:
+        raise ValueError("Choose a threshold in (0, 1] and a positive minimum gap")
     source = Path(video).expanduser().resolve()
     capture = cv2.VideoCapture(str(source))
     try:
@@ -40,24 +42,11 @@ def recognize_video(
     finally:
         capture.release()
     duration = frames / fps
-    analyzed_duration = min(duration, limit) if limit is not None else duration
-    if checkpoint is not None:
-        try:
-            from .stroke_gru import recognize_checkpoint
-        except ModuleNotFoundError as exc:
-            raise ValueError("Run stroke GRU inference in the tracker environment described in the README") from exc
-        return recognize_checkpoint(source, checkpoint, trackers, fps, frames, analyzed_duration, mirrored,
-                                    threshold, min_gap)
-    settings = SimpleNamespace(
-        limit=limit, mirrored=mirrored, handedness=handedness, player="near", min_player_height=.2
-    )
-    times, scores = collect_scores(
-        source, {"fps": fps, "frames": frames, "duration": duration}, settings, model_dir=model_dir
-    )
-    return {
-        "model": MODEL_VERSION,
-        "runtime": "python",
-        "duration": analyzed_duration,
-        "classifiedWindows": len(times),
-        "events": decode_scores(times, scores, analyzed_duration, threshold=threshold, min_gap=min_gap),
-    }
+    if limit is not None:
+        duration = min(duration, limit)
+    if checkpoint is None:
+        return recognize_release(source, asset_directory(model_dir), fps, frames, duration, mirrored, threshold, min_gap)
+    try:
+        return recognize_checkpoint(source, checkpoint, trackers, fps, frames, duration, mirrored, threshold, min_gap)
+    except ModuleNotFoundError as exc:
+        raise ValueError(f"Run research checkpoints in the tracker environment described in the README ({exc})") from exc

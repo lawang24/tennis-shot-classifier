@@ -9,12 +9,12 @@ from tempfile import TemporaryDirectory
 
 import cv2
 import numpy as np
-import torch
 
 from demo.events.events import detect_events
 from demo.features.gru_window import pack_window
-from demo.features.stroke_gru import FPS, JOINTS, JOINT_CONFIDENCE, RASTER, Trackers, racket_observation, rackets_with_flow
-from model.stroke_gru.classifier import Checkpoint, FRAMES
+from demo.features.stroke_gru import FPS, JOINTS, JOINT_CONFIDENCE, RASTER, Trackers, rackets_with_flow
+from model.stroke_gru import FRAMES
+from model.stroke_gru.release import MANIFEST, verify_assets
 
 
 @dataclass
@@ -63,14 +63,12 @@ def observations(frames, trackers):
         if len(sample.preroll) == 2:
             if sample.source_index != last_source_index + 1:
                 previous_ball = (None, None)
-            previous_ball = trackers.ball_helpers.detect_ball(
-                trackers.ball, frame, sample.preroll[-1], sample.preroll[-2],
-                previous_ball, trackers.device, 60)
+            previous_ball = trackers.track_ball(
+                frame, sample.preroll[-1], sample.preroll[-2], previous_ball)
             if previous_ball[0] is not None:
                 row["ball"] = {"xy": previous_ball}
         last_source_index = sample.source_index
-        racket = racket_observation(trackers.segmentation, pose, frame,
-                                    trackers.racket_helpers.ellipse_from_mask, trackers.device)
+        racket = trackers.track_racket(frame, pose)
         small_frames.append(cv2.resize(frame, (960, 540)))
         pending.append((row, sample.repetitions))
         if racket is not None:
@@ -80,7 +78,7 @@ def observations(frames, trackers):
                 gap = index - last_index
                 if 2 <= gap <= 9:
                     filled = rackets_with_flow([previous] + [None] * (gap - 1) + [racket],
-                                               list(small_frames)[-gap-1:], trackers.racket_helpers.flow_predict)
+                                               list(small_frames)[-gap-1:], trackers.flow_predict)
                     for offset, tracked in enumerate(filled[1:-1], 1):
                         if tracked is not None:
                             target_row, _ = pending[-gap-1+offset]
@@ -115,13 +113,30 @@ def score_video(checkpoint, trackers, frames):
 
 def recognize_checkpoint(source, checkpoint_path, tracker_dir, fps, count, duration, mirrored,
                          threshold, min_gap):
+    import torch
+    from model.stroke_gru.classifier import Checkpoint
+
     checkpoint = Checkpoint(checkpoint_path)
     device = "cuda" if torch.cuda.is_available() else "mps" if torch.backends.mps.is_available() else "cpu"
     frames = sampled_frames(source, fps, count, duration, mirrored, fused=checkpoint.fused)
     with TemporaryDirectory() as scratch:
         with redirect_stdout(sys.stderr):
             trackers = Trackers(Path(tracker_dir).resolve(), Path(scratch), device, fused=checkpoint.fused)
-        times, scores = score_video(checkpoint, trackers, frames)
+        return predictions(source, checkpoint, trackers, frames, duration, threshold, min_gap,
+                           checkpoint.variant, str(checkpoint_path))
+
+
+def recognize_release(source, directory, fps, count, duration, mirrored, threshold, min_gap):
+    from .onnx_fused import ReleasedClassifier, ReleasedTrackers
+
+    assets = verify_assets(directory)
+    frames = sampled_frames(source, fps, count, duration, mirrored, fused=True)
+    return predictions(source, ReleasedClassifier(assets), ReleasedTrackers(assets), frames, duration,
+                       threshold, min_gap, MANIFEST["model"], MANIFEST["checkpoint_sha256"])
+
+
+def predictions(source, checkpoint, trackers, frames, duration, threshold, min_gap, model_name, identity):
+    times, scores = score_video(checkpoint, trackers, frames)
     events = detect_events(times, scores, duration, checkpoint.classes, threshold=threshold, min_gap=min_gap)
-    return {"source": source.name, "model": checkpoint.variant, "checkpoint": str(checkpoint_path), "classes": checkpoint.classes,
+    return {"source": source.name, "model": model_name, "checkpoint": identity, "classes": checkpoint.classes,
             "runtime": "python", "duration": duration, "classifiedWindows": len(times), "events": events}

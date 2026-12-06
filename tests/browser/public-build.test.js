@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {mkdir, mkdtemp, readFile, rm, writeFile} from 'node:fs/promises';
+import {mkdir, mkdtemp, readdir, readFile, rm, writeFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
@@ -26,6 +26,7 @@ test('the public demo ships the analysis runtime and the saved-predictions optio
   assert.match(html, /View saved CLI predictions/);
   assert.match(html, /Show features/);
   assert.match(html, /Detected shots/);
+  assert.deepEqual(await readdir(runtime), ['stroke-gru']);
   const fused = join(runtime, 'stroke-gru');
   const manifest = JSON.parse(await readFile(join(fused, 'manifest.json')));
   assert.deepEqual(manifest.classes, ['forehand', 'backhand', 'serve', 'no_shot']);
@@ -35,9 +36,7 @@ test('the public demo ships the analysis runtime and the saved-predictions optio
     assert.equal(digest, manifest.assets[filename]);
   }
   for (const asset of ['stroke-gru/worker.js', 'stroke-gru/opencv.js', 'stroke-gru/ort.webgpu.min.js',
-    'stroke-gru/ort-wasm-simd-threaded.asyncify.mjs', 'stroke-gru/ort-wasm-simd-threaded.asyncify.wasm',
-    'tennis-worker.js', 'tennis-rnn/weights.json', 'tennis-rnn/movenet.tflite',
-    'tflite/tflite_web_api_cc.js', 'tflite/tflite_web_api_cc.wasm']) {
+    'stroke-gru/ort-wasm-simd-threaded.asyncify.mjs', 'stroke-gru/ort-wasm-simd-threaded.asyncify.wasm']) {
     assert.deepEqual(await readFile(join(runtime, asset)), await readFile(new URL(asset, staged)));
   }
   await assert.rejects(readFile(join(runtime, 'obsolete.js')), {code: 'ENOENT'});

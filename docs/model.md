@@ -1,55 +1,26 @@
 # Model usage and release
 
-The live browser demo runs the December 3 fused Stroke GRU using 60 frames of near-player pose, ball and racket observations per window. Its four outputs are forehand, backhand, serve and no shot. The [export manifest](../model/stroke_gru/browser-assets/manifest.json) identifies the source checkpoint, its three trackers and the validation-selected event settings.
-
-## Python CLI baseline
-
-**Tennis RNN v1** (`tennis-rnn-v1`) consumes 30-frame MoveNet pose windows and returns
-class probabilities. The [model specification](../model/tennis_rnn/spec.json) defines
-the input and output order. The [asset manifest](../model/tennis_rnn/assets.py)
-pins the published baseline weights.
-The Python runtime uses OpenCV and TensorFlow. Its video decoding and resize
-implementation can produce different pixels and scores from the browser runtime.
+The browser and Python CLI use the December 3 fused Stroke GRU. Each window contains 60 samples of near-player pose, ball and racket observations. Both runtimes load the same four ONNX files and use the class order, score threshold (0.95) and minimum event gap (1.5 seconds) recorded in the [release manifest](../model/stroke_gru/browser-assets/manifest.json). Python decodes video with OpenCV and runs the networks with ONNX Runtime on CPU. Browser decoding and tracking can produce different scores for a video.
 
 ## Install the Python package
 
-Run `uv sync --locked` for an editable installation in the checkout. For an
-installable artifact, run `uv build --wheel`, install the resulting wheel, and
-then run `tennis-shot-classifier setup` and `tennis-shot-classifier predict VIDEO`.
+Run `uv sync --locked` in the checkout, or install a wheel built with `uv build --wheel`. The package includes the classifier and trackers. Run `tennis-shot-classifier setup` to verify the bundled files and `tennis-shot-classifier predict VIDEO` to classify footage. Use `setup --model-dir DIR` to install the release files in another directory, then pass `--model-dir DIR` to predict or set `TENNIS_SHOT_CLASSIFIER_MODEL_DIR`. The `tennis-recognition` command also remains available.
 
-Downloaded models go to `benchmarks/tennis-rnn/` in this checkout, or
-`~/.cache/tennis-shot-classifier/tennis-rnn-v1/` for an installed wheel. Use
-`--model-dir`, the Python `model_dir` argument, or the
-`TENNIS_SHOT_CLASSIFIER_MODEL_DIR` environment variable to point to a verified copy.
-Existing installs can still use the `tennis-recognition` command, the
-`TENNIS_RECOGNITION_MODEL_DIR` variable, and previously cached weights.
-For an existing checkout with a `models/` cache, rename it to `benchmarks/` before running setup to reuse the downloaded files.
-The browser build prepares its pinned assets independently under
-`demo/public/runtime/`.
+To use a research checkpoint, pass both `--checkpoint` and `--trackers` in its PyTorch tracker environment. Decoder settings can be overridden with `--threshold` and `--min-gap`. [Python examples](../README.md#run-from-python)
 
 ## Prediction output
 
-The table describes the pretrained Tennis RNN CLI output. With a trained stroke GRU checkpoint, the Python CLI also reports its class order and checkpoint path. A detected serve from that pipeline carries the label `serve`. Both pipelines report source time in seconds.
-
 | Field | Meaning |
 | --- | --- |
-| `model`, `runtime` | Model release and inference implementation |
+| `model`, `runtime` | Model name and inference runtime |
+| `checkpoint` | Released checkpoint SHA-256, or the supplied research checkpoint path |
+| `classes` | Ordered classifier outputs |
 | `duration` | Video duration analyzed, in seconds |
-| `classifiedWindows` | Count of windows with sufficient tracked pose frames |
+| `classifiedWindows` | Count of complete windows with usable pose tracking |
 | `events` | Timestamp-ordered predictions on the source timeline |
-| `events[].time` | Estimated stroke time in source seconds |
-| `events[].stroke` | `forehand`, `backhand`, or `unknown` for a serve-like event |
-| `events[].score` | Classifier score |
-| `events[].start`, `events[].end` | Baseline context interval around the prediction |
+| `events[].time` | Center time of the selected peak, in source seconds |
+| `events[].stroke` | `forehand`, `backhand`, or `serve` |
+| `events[].score` | Classifier probability for the selected stroke |
+| `events[].start`, `events[].end` | Playback interval around the stroke |
 
-The legacy Tennis RNN browser API also supports optional window scores and frame traces. The
-[optimization guide](optimization-regression.md) defines how to use them to
-verify equivalent inference changes.
-
-## Provenance
-
-The Tennis RNN baseline checkpoint comes from Antoine Keller's tennis shot recognition project
-at revision `6fdfd938f8d6893e2c926eb12fcc7f9bfc3e792f`. MoveNet is supplied by
-Google. Setup downloads and verifies both weight files.
-[Pinned GRU checkpoint](https://github.com/antoinekeller/tennis_shot_recognition/blob/6fdfd938f8d6893e2c926eb12fcc7f9bfc3e792f/tennis_rnn.h5) ·
-[Model selection and implementation details](../model/experiments/DECISIONS.md#model-provenance-and-implementation-details)
+A winning `no_shot` ends a stroke run. It produces no event. [Event detection](../demo/events/events.py) · [Historical Antoine baseline](../model/experiments/DECISIONS.md)
