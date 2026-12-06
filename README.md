@@ -4,7 +4,7 @@ Extract and classify your tennis shots from footage.
 
 This is intended to work on camera angle from behind the player, not requiring a fixed broadcast or camera angle (aerial, corner of court, etc.) Currently detects forehands, backhands, and serves. This can be used for further processing / applications built on top without retraining a model. 
 
-Try it here. All local, private, and free in the browser. No sign in or download required.
+[Try it here.](https://lawang24.github.io/tennis-shot-classifier/) All local, private, and free in the browser. No sign in or download required.
 
 
 ### Court Level
