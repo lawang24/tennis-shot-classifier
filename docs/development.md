@@ -1,6 +1,6 @@
 # Development
 
-Run these commands from the repository root. Python 3.10–3.12 and uv are used for
+Run these commands from the repository root. Python 3.10 or newer and uv are used for
 the model. The browser workflows also use Node.js and npm.
 
 ```sh

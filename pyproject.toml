@@ -3,7 +3,7 @@ name = "tennis-shot-classifier"
 version = "0.1.0"
 description = "Classify tennis shots in local video."
 readme = "README.md"
-requires-python = ">=3.10,<3.13"
+requires-python = ">=3.10"
 dependencies = [
     "numpy>=1.26,<3",
     "opencv-python>=4.8",
@@ -24,3 +24,7 @@ packages = ["demo", "demo.events", "demo.features", "demo.pipeline", "model", "m
 
 [tool.setuptools.package-data]
 "model.stroke_gru" = ["spec.json", "browser-assets/*.json", "browser-assets/*.onnx"]
+
+[tool.uv]
+# onnxruntime stopped publishing Intel macOS wheels after 1.23.2 (Python 3.10–3.13).
+required-environments = ["sys_platform == 'darwin' and platform_machine == 'x86_64'"]
