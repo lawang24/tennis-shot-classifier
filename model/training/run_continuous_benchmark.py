@@ -48,7 +48,7 @@ def run_passage(passage, context, classifier, trackers):
     read_start, read_end = start - context, end + context
     if fps <= 0 or not 0 <= read_start < read_end <= count / fps:
         raise ValueError(f"Invalid video duration or passage bounds for {path}")
-    with closing(sampled_frames(path, fps, count, read_end, False, fused=True)) as frames:
+    with closing(sampled_frames(path, fps, count, read_end, False, fused=True, grid=True)) as frames:
         segment = passage_samples(frames, round(read_start * FPS), round(read_end * FPS))
         # Position at the passage before timing. Each score_video call starts fresh tracking state.
         first = next(segment)

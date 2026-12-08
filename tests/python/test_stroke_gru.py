@@ -1,5 +1,6 @@
 """Checkpoint contract tests for the optional PyTorch tracker environment."""
 from importlib.util import find_spec
+from itertools import chain, repeat
 from pathlib import Path
 import tempfile
 import unittest
@@ -83,4 +84,44 @@ class StrokeGRUTests(unittest.TestCase):
                         previous_ball = (previous, 0) if current == previous + 1 and previous >= 2 else (None, None)
                         expected_calls.append((current, current - 1, current - 2, previous_ball))
                 self.assertEqual(ball_calls, expected_calls)
+                capture.release.assert_called_once()
+
+    def test_grid_tracks_five_frame_groups_from_frame_zero(self):
+        from demo.pipeline.stroke_gru import observations, sampled_frames
+
+        def frame_index(image):
+            return int(image[0, 0, 0])
+
+        # 28 frames at 30 fps ends inside a group, which repeats the final frame.
+        for fps, frames in ((25, 25), (30, 30), (60, 60), (30, 28)):
+            with self.subTest(fps=fps, frames=frames):
+                capture = Mock()
+                capture.read.side_effect = chain(
+                    ((True, np.full((1, 1, 3), i, np.uint8)) for i in range(frames)), repeat((False, None)))
+                trackers = Mock(fused=True)
+                trackers.track_pose.return_value = (None, None)
+                trackers.track_racket.return_value = None
+                groups = []
+
+                def detect_group(group):
+                    indices = [frame_index(image) for image in group]
+                    groups.append(indices)
+                    return [(index, 0) if index % 3 else None for index in indices]
+
+                trackers.track_ball_group.side_effect = detect_group
+                duration = frames / fps
+                with patch("demo.pipeline.stroke_gru.cv2.VideoCapture", return_value=capture), \
+                     patch("demo.pipeline.stroke_gru.RASTER", (1, 1)), \
+                     patch("demo.pipeline.stroke_gru.cv2.resize", side_effect=lambda image, size, **_: image):
+                    rows = list(observations(
+                        sampled_frames("video.mp4", fps, frames, duration, False, fused=True, grid=True), trackers))
+
+                grid = [min(frames - 1, int(step * fps / 30 + .5)) for step in range(round(duration * 30))]
+                unique = list(dict.fromkeys(grid))
+                self.assertEqual([frame_index(call.args[0]) for call in trackers.track_pose.call_args_list], unique)
+                starts = sorted({index - index % 5 for index in unique})
+                self.assertEqual(groups, [[min(frames - 1, s + k) for k in range(5)] for s in starts])
+                self.assertEqual([row["ball"] for row in rows],
+                                 [{"xy": (index, 0)} if index % 3 else None for index in grid])
+                trackers.track_ball.assert_not_called()
                 capture.release.assert_called_once()

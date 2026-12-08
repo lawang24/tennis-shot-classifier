@@ -1,4 +1,4 @@
-"""Native inference with the fused classifier and three ONNX trackers from the browser release."""
+"""Native inference with the fused classifier and three ONNX trackers (pose, GridTrackNet ball, racket)."""
 import cv2
 import numpy as np
 import onnxruntime as ort
@@ -49,7 +49,7 @@ class ReleasedTrackers:
 
     def __init__(self, assets):
         self.pose = Session(assets / "pose.onnx")
-        self.ball = Session(assets / "ball.onnx")
+        self.grid = Session(assets / "grid.onnx")
         self.racket = Session(assets / "racket.onnx")
 
     def track_pose(self, frame, previous):
@@ -63,18 +63,21 @@ class ReleasedTrackers:
             poses.append({"score": row[4], "box": box, "keypoints": joints})
         return select_near_pose(poses, previous)
 
-    def track_ball(self, frame, previous, oldest, last_xy):
-        # TrackNet consumes newest-first BGR planes, unlike the two RGB YOLO models.
-        images = [cv2.resize(image, (640, 360)) for image in (frame, previous, oldest)]
-        tensor = np.concatenate(images, axis=2).transpose(2, 0, 1)[None].astype(np.float32) / 255
-        mask = self.ball(tensor)[0][0]
-        circles = cv2.HoughCircles(mask, cv2.HOUGH_GRADIENT, 1, 1, param1=50, param2=2, minRadius=2, maxRadius=7)
-        if circles is not None:
-            for x, y, _ in circles[0]:
-                position = (3 * x, 3 * y)
-                if last_xy[0] is None or np.linalg.norm(np.subtract(position, last_xy)) < 180:
-                    return position
-        return None, None
+    def track_ball_group(self, frames):
+        """GridTrackNet: five chronological 768x432 BGR frames in, one 1920x1080 position or None each."""
+        tensor = np.stack(frames).transpose(0, 3, 1, 2).reshape(1, 15, 432, 768).astype(np.float32) / 255
+        output = self.grid(tensor)[0]
+        balls = []
+        for confidence, dx, dy in output.reshape(5, 3, 27, 48):
+            y, x = np.unravel_index(confidence.argmax(), confidence.shape)
+            if confidence[y, x] < .5:
+                balls.append(None)
+                continue
+            # Cells are 16 pixels of the 768x432 input; scale with integer floors to the raster.
+            px = int(np.floor((int(x) + float(dx[y, x])) * 16))
+            py = int(np.floor((int(y) + float(dy[y, x])) * 16))
+            balls.append((px * RASTER[0] // 768, py * RASTER[1] // 432))
+        return balls
 
     def racket_detections(self, crop):
         tensor, gain, padding = letterbox(crop, 640)

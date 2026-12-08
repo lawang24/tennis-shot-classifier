@@ -8,7 +8,7 @@ export async function loadRuntime(base) {
   ort.env.wasm.numThreads = 1;
   const gpu = !!(await navigator.gpu?.requestAdapter().catch(() => null));
   const sessions = {};
-  for (const name of ['classifier', 'pose', 'ball', 'racket']) {
+  for (const name of ['classifier', 'pose', 'grid', 'racket']) {
     const url = base + name + '.onnx';
     const options = {executionProviders: gpu && name !== 'classifier' ? ['webgpu', 'wasm'] : ['wasm']};
     try {

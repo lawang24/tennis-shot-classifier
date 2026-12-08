@@ -17,20 +17,34 @@ from model.stroke_gru import FRAMES
 from model.stroke_gru.release import MANIFEST, verify_assets
 
 
+GRID_FRAMES = 5
+GRID_SIZE = (768, 432)
+
+
 @dataclass
 class FrameSample:
     source_index: int
     image: np.ndarray
     preroll: tuple
     repetitions: int
+    # GridTrackNet: (first source index, five 768x432 BGR frames) of the group holding this frame.
+    ball_group: tuple = None
 
 
-def sampled_frames(path, fps, count, duration, mirrored, *, fused):
-    """Yield each selected source frame once, with its native TrackNet inputs."""
+def sampled_frames(path, fps, count, duration, mirrored, *, fused, grid=False):
+    """Yield each selected source frame once, with its native ball-tracker inputs.
+
+    TrackNet reads the two preceding native frames. GridTrackNet reads the five-frame group
+    that contains the sample. Groups tile the source from frame 0; past the end of the video
+    the last group repeats the final decoded frame.
+    """
+    indices = (min(count - 1, int(step * fps / FPS + .5)) for step in range(round(duration * FPS)))
+    if fused and grid:
+        yield from _grid_samples(path, indices, mirrored)
+        return
     capture = cv2.VideoCapture(str(path))
     decoded = -1
     history = deque(maxlen=3 if fused else 1)
-    indices = (min(count - 1, int(step * fps / FPS + .5)) for step in range(round(duration * FPS)))
     try:
         for target, group in groupby(indices):
             while decoded < target:
@@ -46,9 +60,34 @@ def sampled_frames(path, fps, count, duration, mirrored, *, fused):
         capture.release()
 
 
+def _grid_samples(path, indices, mirrored):
+    capture = cv2.VideoCapture(str(path))
+    decoded, start, images, group = -1, None, {}, ()
+    try:
+        for target, repeats in groupby(indices):
+            if start is None or target >= start + GRID_FRAMES:
+                start, images, small = target - target % GRID_FRAMES, {}, []
+                while decoded < start + GRID_FRAMES - 1:
+                    ok, frame = capture.read()
+                    if not ok:
+                        if decoded < target:
+                            raise ValueError(f"Video decoding stopped at frame {decoded + 1}")
+                        break
+                    decoded += 1
+                    if decoded >= start:
+                        image = frame if frame.shape[:2][::-1] == RASTER else cv2.resize(frame, RASTER)
+                        images[decoded] = cv2.flip(image, 1) if mirrored else image
+                        small.append(cv2.resize(images[decoded], GRID_SIZE, interpolation=cv2.INTER_LINEAR))
+                group = (start, tuple(small + small[-1:] * (GRID_FRAMES - len(small))))
+            yield FrameSample(target, images[target], (), sum(1 for _ in repeats), group)
+    finally:
+        capture.release()
+
+
 def observations(frames, trackers):
     previous_pose, previous_ball = None, (None, None)
     last_source_index = -1
+    grid_start, grid_balls = None, ()
     small_frames = deque(maxlen=10)
     pending = deque()
     last_racket = None
@@ -60,7 +99,14 @@ def observations(frames, trackers):
             yield from repeat(row, sample.repetitions)
             continue
 
-        if len(sample.preroll) == 2:
+        if sample.ball_group is not None:
+            start, group = sample.ball_group
+            if start != grid_start:
+                grid_start, grid_balls = start, trackers.track_ball_group(group)
+            ball = grid_balls[sample.source_index - start]
+            if ball is not None:
+                row["ball"] = {"xy": ball}
+        elif len(sample.preroll) == 2:
             if sample.source_index != last_source_index + 1:
                 previous_ball = (None, None)
             previous_ball = trackers.track_ball(
@@ -130,7 +176,7 @@ def recognize_release(source, directory, fps, count, duration, mirrored, thresho
     from .onnx_fused import ReleasedClassifier, ReleasedTrackers
 
     assets = verify_assets(directory)
-    frames = sampled_frames(source, fps, count, duration, mirrored, fused=True)
+    frames = sampled_frames(source, fps, count, duration, mirrored, fused=True, grid=True)
     return predictions(source, ReleasedClassifier(assets), ReleasedTrackers(assets), frames, duration,
                        threshold, min_gap, MANIFEST["model"], MANIFEST["checkpoint_sha256"])
 

@@ -90,32 +90,44 @@ export async function nearPlayer(runtime, frame, previous) {
   }
 }
 
-export function ballInput(cv, frame) {
+export const GRID_FRAMES = 5;
+const GRID_W = 768,
+  GRID_H = 432;
+
+// GridTrackNet reads chronological BGR planes of five consecutive native frames.
+export function gridInput(cv, frame) {
   return withMats((keep) => {
     const small = keep(new cv.Mat());
-    cv.resize(frame, small, new cv.Size(640, 360), 0, 0, cv.INTER_LINEAR);
+    cv.resize(frame, small, new cv.Size(GRID_W, GRID_H), 0, 0, cv.INTER_LINEAR);
     return planar(small.data, true);
   });
 }
 
-export async function trackBall(runtime, history, previous) {
-  if (history.length < 3) return null;
-  const frames = new Float32Array(9 * 360 * 640);
-  history.forEach((values, i) => frames.set(values, (2 - i) * values.length));
-  const output = await infer(runtime, 'ball', frames, [1, 9, 360, 640]);
-  const {cv} = runtime;
+// One position per frame: the first highest-confidence cell at or above 0.5, scaled to 1920x1080.
+export async function trackBallGroup(runtime, planes) {
+  const input = new Float32Array(GRID_FRAMES * planes[0].length);
+  planes.forEach((values, i) => input.set(values, i * values.length));
+  const output = await infer(runtime, 'grid', input, [1, 3 * GRID_FRAMES, GRID_H, GRID_W]);
   try {
-    return withMats((keep) => {
-      const mask = keep(cv.matFromArray(360, 640, cv.CV_8UC1, output.output.data));
-      const circles = keep(new cv.Mat());
-      cv.HoughCircles(mask, circles, cv.HOUGH_GRADIENT, 1, 1, 50, 2, 2, 7);
-      for (let i = 0; i < circles.data32F.length; i += 3) {
-        const x = 3 * circles.data32F[i],
-          y = 3 * circles.data32F[i + 1];
-        if (!previous || Math.hypot(x - previous[0], y - previous[1]) < 180) return [x, y];
+    const data = output.grid.data,
+      [, , rows, cols] = output.grid.dims,
+      cells = rows * cols;
+    const balls = [];
+    for (let f = 0; f < GRID_FRAMES; f++) {
+      const base = 3 * f * cells;
+      let best = 0;
+      for (let i = 1; i < cells; i++) if (data[base + i] > data[base + best]) best = i;
+      if (data[base + best] < 0.5) {
+        balls.push(null);
+        continue;
       }
-      return null;
-    });
+      const y = Math.floor(best / cols),
+        x = best % cols;
+      const px = Math.floor((x + data[base + cells + best]) * 16),
+        py = Math.floor((y + data[base + 2 * cells + best]) * 16);
+      balls.push([Math.floor((px * WIDTH) / GRID_W), Math.floor((py * HEIGHT) / GRID_H)]);
+    }
+    return balls;
   } finally {
     disposeOutputs(output);
   }

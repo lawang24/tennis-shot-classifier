@@ -1,5 +1,5 @@
 import {loadRuntime, infer, disposeOutputs} from './runtime.js';
-import {ballInput, nearPlayer, trackBall, WIDTH, HEIGHT} from './vision.js';
+import {GRID_FRAMES, gridInput, nearPlayer, trackBallGroup, WIDTH, HEIGHT} from './vision.js';
 import {trackRacket} from './racket.js';
 import {fillRacketGap} from './flow.js';
 import {fps, frames, packWindow, reflectPlayingHand} from './window.js';
@@ -10,10 +10,9 @@ let runtime,
   canvas,
   ctx,
   previousCenter,
-  previousBall,
-  lastTracked = -1,
   outputIndex = 0;
-const ballHistory = [],
+// GridTrackNet groups tile the native frames from index 0. Samples wait for their group.
+const group = {planes: [], samples: []},
   pending = [],
   window = [];
 
@@ -50,32 +49,52 @@ async function step({bitmap, repetitions, index}) {
   const frame = new cv.Mat();
   try {
     cv.resize(native, frame, new cv.Size(WIDTH, HEIGHT), 0, 0, cv.INTER_LINEAR);
-    ballHistory.push(ballInput(cv, frame));
-    if (ballHistory.length > 3) ballHistory.shift();
-    if (!repetitions) return [];
-    const pose = await nearPlayer(runtime, frame, previousCenter);
-    previousCenter = pose?.center;
-    const ball = await trackBall(runtime, ballHistory, index === lastTracked + 1 ? previousBall : null);
-    previousBall = ball;
-    lastTracked = index;
-    const racket = await trackRacket(runtime, frame, pose);
-    const small = new cv.Mat(),
-      gray = new cv.Mat();
-    try {
-      cv.resize(frame, small, new cv.Size(960, 540), 0, 0, cv.INTER_LINEAR);
-      cv.cvtColor(small, gray, cv.COLOR_RGBA2GRAY);
-    } finally {
-      small.delete();
-    }
-    pending.push({joints: pose?.joints ?? null, ball, racket, gray, repetitions});
-    fillRacketGap(cv, pending);
-    const results = [];
-    if (pending.length === 10) await emit(pending.shift(), results);
-    return results;
+    if (index % GRID_FRAMES === 0) {
+      if (group.planes.length) throw Error('Native frames arrived out of order');
+      group.start = index;
+    } else if (index !== group.start + group.planes.length) throw Error('Native frames arrived out of order');
+    group.planes.push(gridInput(cv, frame));
+    if (repetitions) group.samples.push({frame: frame.clone(), repetitions, offset: index - group.start});
   } finally {
     native.delete();
     frame.delete();
   }
+  const results = [];
+  if (group.planes.length === GRID_FRAMES) await trackGroup(results);
+  return results;
+}
+
+// Past the end of the video the last group repeats its final frame.
+async function trackGroup(results) {
+  const {planes, samples} = group;
+  if (!planes.length) return;
+  group.planes = [];
+  group.samples = [];
+  try {
+    while (planes.length < GRID_FRAMES) planes.push(planes.at(-1));
+    const balls = await trackBallGroup(runtime, planes);
+    for (const sample of samples) await track(sample, balls[sample.offset], results);
+  } finally {
+    for (const sample of samples) sample.frame.delete();
+  }
+}
+
+async function track({frame, repetitions}, ball, results) {
+  const {cv} = runtime;
+  const pose = await nearPlayer(runtime, frame, previousCenter);
+  previousCenter = pose?.center;
+  const racket = await trackRacket(runtime, frame, pose);
+  const small = new cv.Mat(),
+    gray = new cv.Mat();
+  try {
+    cv.resize(frame, small, new cv.Size(960, 540), 0, 0, cv.INTER_LINEAR);
+    cv.cvtColor(small, gray, cv.COLOR_RGBA2GRAY);
+  } finally {
+    small.delete();
+  }
+  pending.push({joints: pose?.joints ?? null, ball, racket, gray, repetitions});
+  fillRacketGap(cv, pending);
+  if (pending.length === 10) await emit(pending.shift(), results);
 }
 
 self.onmessage = async ({data}) => {
@@ -92,6 +111,7 @@ self.onmessage = async ({data}) => {
         data.bitmap.close();
       }
     } else if (data.type === 'finish') {
+      await trackGroup(results);
       while (pending.length) await emit(pending.shift(), results);
     } else throw Error('Unknown stroke analysis request');
     self.postMessage({results});

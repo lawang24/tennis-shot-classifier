@@ -11,7 +11,7 @@ import cv2
 import numpy as np
 
 from demo.features.stroke_gru import FPS, RASTER
-from demo.pipeline.stroke_gru import FrameSample, score_video
+from demo.pipeline.stroke_gru import GRID_FRAMES, GRID_SIZE, FrameSample, score_video
 from model.stroke_gru import FRAMES
 from model.stroke_gru.release import MANIFEST, verify_assets
 from model.training.locked_benchmark import (
@@ -26,15 +26,29 @@ def sample_indices(center, fps, count):
     return [min(count - 1, max(0, int(np.floor(t * fps + .5)))) for t in times]
 
 
-def window_samples(indices, frames):
-    """Mirror `sampled_frames`: each distinct source frame once, with its two preceding native frames."""
-    samples = []
+def group_end(indices, count):
+    """Last source frame read by the window's GridTrackNet groups."""
+    first = indices[0]
+    return min(count - 1, first + -(-(indices[-1] - first + 1) // GRID_FRAMES) * GRID_FRAMES - 1)
+
+
+def window_samples(indices, frames, count):
+    """Mirror `sampled_frames`, with GridTrackNet groups starting at the window's first sampled frame.
+
+    Training aligned each centered window the same way. Groups use the real following frames,
+    and repeat the recording's final frame past its end.
+    """
+    first, small, samples = indices[0], {}, []
     for target in indices:
         if samples and samples[-1].source_index == target:
             samples[-1].repetitions += 1
             continue
-        preroll = tuple(frames[j] for j in (target - 2, target - 1) if j >= 0)
-        samples.append(FrameSample(target, frames[target], preroll, 1))
+        start = first + (target - first) // GRID_FRAMES * GRID_FRAMES
+        members = [min(count - 1, k) for k in range(start, start + GRID_FRAMES)]
+        for k in members:
+            if k not in small:
+                small[k] = cv2.resize(frames[k], GRID_SIZE, interpolation=cv2.INTER_LINEAR)
+        samples.append(FrameSample(target, frames[target], (), 1, (start, tuple(small[k] for k in members))))
     return samples
 
 
@@ -45,8 +59,8 @@ def run_source(source, rows, classifier, trackers):
     fps, count = capture.get(cv2.CAP_PROP_FPS), int(capture.get(cv2.CAP_PROP_FRAME_COUNT))
     rows = sorted(rows, key=lambda row: float(row["window_center_seconds"]))
     plans = [sample_indices(float(row["window_center_seconds"]), fps, count) for row in rows]
-    # Each window keeps the frames it samples plus the two native frames before each sample.
-    needed = [{k for i in plan for k in (i - 2, i - 1, i) if k >= 0} for plan in plans]
+    # Each window keeps every native frame its GridTrackNet groups read.
+    needed = [set(range(plan[0], group_end(plan, count) + 1)) for plan in plans]
     last_use = defaultdict(int)
     for w, keep in enumerate(needed):
         for k in keep:
@@ -63,7 +77,7 @@ def run_source(source, rows, classifier, trackers):
                     frames[decoded] = frame if frame.shape[:2][::-1] == RASTER else cv2.resize(frame, RASTER)
             before = perf_counter()
             # Tracking state resets for each window because score_video starts fresh.
-            _, scores = score_video(classifier, trackers, window_samples(plan, frames))
+            _, scores = score_video(classifier, trackers, window_samples(plan, frames, count))
             windows_seconds += perf_counter() - before
             predictions[row["clip_id"]] = (
                 classifier.classes[int(scores.mean(axis=0).argmax())] if len(scores) else "tracking_failure")

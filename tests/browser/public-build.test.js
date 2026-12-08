@@ -32,7 +32,7 @@ test('the public demo ships the analysis runtime and the results download', asyn
   const fused = join(runtime, 'stroke-gru');
   const manifest = JSON.parse(await readFile(join(fused, 'manifest.json')));
   assert.deepEqual(manifest.classes, ['forehand', 'backhand', 'serve', 'no_shot']);
-  for (const name of ['classifier', 'pose', 'ball', 'racket']) {
+  for (const name of ['classifier', 'pose', 'grid', 'racket']) {
     const filename = name + '.onnx';
     const digest = createHash('sha256').update(await readFile(join(fused, filename))).digest('hex');
     assert.equal(digest, manifest.assets[filename]);

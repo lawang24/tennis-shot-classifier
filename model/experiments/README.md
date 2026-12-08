@@ -7,27 +7,27 @@ What ships, what is being tested against it, and whether each generation got mor
 
 ## Released
 
-**December 3 fused Stroke GRU** (checkpoint `0a778d72185d…`) with YOLO26s pose, TrackNet ball and YOLO26n racket trackers. Decoder: 0.95 confidence, 1.5-second minimum gap. [Release manifest](../stroke_gru/browser-assets/manifest.json)
+**December 6 GridTrackNet Stroke GRU** (checkpoint `2925ecaf204b…`) with YOLO26s pose, GridTrackNet ball and YOLO26n racket trackers. GridTrackNet reads five consecutive native frames per call; groups tile the video from frame 0. Decoder: 0.95 confidence, 1.5-second minimum gap. [Release manifest](../stroke_gru/browser-assets/manifest.json)
 
 ## Results
 
 | Model | Status | Frozen windows correct / 740 | Frozen tracking failures | USTA correct / 14 | USTA false positives | USTA false calls / reviewed min | USTA speed (Apple M3) |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| GridTrackNet retrain (2026-12-06) | Candidate | **707** | 1 | **11** | 13 | 2.64 | not measured separately |
-| Dec 3 fused GRU, TrackNet | **Released** | 706 | 1 | 10 | 14 | 2.84 | 0.147× real time |
+| GridTrackNet retrain (2026-12-06) | **Released** | **707** | 1 | **11** | 13 | 2.64 | not measured separately |
+| Dec 3 fused GRU, TrackNet | Retired | 706 | 1 | 10 | 14 | 2.84 | 0.147× real time |
 | No-shot pilot, fused (2026-11-30) | Retired | 622 | 1 | — | — | — | — |
 | Antoine Tennis RNN (pretrained) | Retired | 254 | 327 | — | — | — | — |
 
 Frozen-window accuracy counts tracking failures as misses. On USTA Night, a wrong-class call counts as both a miss and a false positive. Speed is processing time divided into video time, Python with MPS trackers and CPU GRU; 0.147× means five minutes of video took 34 minutes.
 
-### Current candidate vs release, by class
+### Current release vs previous release, by class
 
 | Model | Frozen forehand errors / 307 | Frozen backhand errors / 237 | Frozen serve errors / 180 | Frozen background false calls / 16 | USTA forehands missed / 5 | USTA backhands missed / 5 | USTA serves missed / 4 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | GridTrackNet retrain | 15 | 12 | 3 | 2 | 1 | 2 | 0 |
-| Released | 10 | 11 | 8 | 4 | 2 | 2 | 0 |
+| Dec 3 fused GRU, TrackNet | 10 | 11 | 8 | 4 | 2 | 2 | 0 |
 
-The candidate trades five more forehand errors for five fewer serve errors on the frozen windows. On USTA Night it gains one forehand and makes one fewer false call. Both differences are small for a single five-minute passage. [Experiment note](2026-12-06-gridtracknet-retrain.md)
+The GridTrackNet release trades five more forehand errors for five fewer serve errors on the frozen windows. On USTA Night it gains one forehand and makes one fewer false call. Both differences are small for a single five-minute passage. [Experiment note](2026-12-06-gridtracknet-retrain.md)
 
 ## Adding a result
 

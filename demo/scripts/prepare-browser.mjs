@@ -8,7 +8,7 @@ import {build} from 'esbuild';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const runtime = resolve(root, 'demo/public/runtime');
 // Remove files staged by previous releases before Vite copies public/.
-for (const name of ['tennis-worker.js', 'tennis-rnn', 'tflite']) {
+for (const name of ['tennis-worker.js', 'tennis-rnn', 'tflite', 'stroke-gru/ball.onnx']) {
   await rm(resolve(runtime, name), {recursive: true, force: true});
 }
 
