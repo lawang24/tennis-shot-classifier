@@ -25,4 +25,4 @@ To use a research checkpoint, pass both `--checkpoint` and `--trackers` in its P
 | `events[].score` | Classifier probability for the selected stroke |
 | `events[].start`, `events[].end` | Playback interval around the stroke |
 
-A winning `no_shot` ends a stroke run. It produces no event. [Event detection](../demo/events/events.py) · [Historical Antoine baseline](../model/experiments/DECISIONS.md)
+A winning `no_shot` ends a stroke run. It produces no event. [Event detection](../demo/events/events.py)

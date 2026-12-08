@@ -1,69 +1,39 @@
-# Data and experiment index
+# Model status
 
-Use this index to choose an input, find a previous run, or record a new one.
-Paths in backticks are relative to the repository root. Entries under
-`datasets/` and `outputs/` require the corresponding local files or backup.
+What ships, what is being tested against it, and whether each generation got more accurate or faster. Every row is scored on the same two fixed benchmarks, so rows are directly comparable.
 
-## Choose an input
+- **Frozen windows:** 740 two-second windows centered on labeled strokes (307 forehand, 237 backhand, 180 serve, 16 no shot) from seven reserved recordings. Measures classification. [Window benchmark](../../datasets/window_benchmarks/README.md)
+- **USTA Night:** 35:00–40:00 of one reserved match, scored continuously through rallies and dead time. 14 reference strokes (5 forehand, 5 backhand, 4 serve), 295.5 reviewed seconds. Measures detection: misses, false calls and speed. [Continuous benchmark](../../datasets/continuous_benchmarks/README.md)
 
-| If you need | Start here | How to reuse it |
-| --- | --- | --- |
-| Current four-class dataset | `datasets/dataset-manifests/current-four-class/manifest.json` | Use all four classes for training. For stroke timestamps, load the v4 stroke-only view at `datasets/dataset-manifests/stroke-only-view/manifest.json`. [Inventory and build commands](../training/README.md) |
-| AI labels or alternate passes | `datasets/annotations/ai/<match>/metadata.json` | Follow the catalog to a specific AI pass. Multiple passes can cover the same shots. [Storage and recovery](../../docs/local-data.md) |
-| Pose, ball, and racket features for prototyping | [Stroke feature pilot](2026-11-25-stroke-feature-pilot/README.md) | Load the existing arrays, labels, masks, and clip IDs together. The pilot uses only training recordings. |
+## Released
 
-## Local experiment evidence
+**December 3 fused Stroke GRU** (checkpoint `0a778d72185d…`) with YOLO26s pose, TrackNet ball and YOLO26n racket trackers. Decoder: 0.95 confidence, 1.5-second minimum gap. [Release manifest](../stroke_gru/browser-assets/manifest.json)
 
-| Question | Entry point |
-| --- | --- |
-| Where did the backhand predictions come from? | `outputs/backhand-diagnosis-20261117/report.json` and the adjacent score traces and overlays |
-| How do the recovery windows compare? | `outputs/recovery-comparison-20261117/comparison-report.json` |
-| Where can I inspect the ball and racket tracking probes? | `outputs/ball-probe-20261120/visual-audit.json` and `outputs/racket-probe-20261119/summary.json` |
-| How close are the labels to the apparent contact times? | `outputs/label-timing-check-20261124/timing-review.json` and its adjacent frame stills |
-| Where is the recognition cleanup comparison? | `outputs/runs/recognition-cleanup-97352ea2/summary.json` with its sibling `identity.json` and per-source traces |
+## Results
 
-## Archived experiment reports
+| Model | Status | Frozen windows correct / 740 | Frozen tracking failures | USTA correct / 14 | USTA false positives | USTA false calls / reviewed min | USTA speed (Apple M3) |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| GridTrackNet retrain (2026-12-06) | Candidate | **707** | 1 | **11** | 13 | 2.64 | not measured separately |
+| Dec 3 fused GRU, TrackNet | **Released** | 706 | 1 | 10 | 14 | 2.84 | 0.147× real time |
+| No-shot pilot, fused (2026-11-30) | Retired | 622 | 1 | — | — | — | — |
+| Antoine Tennis RNN (pretrained) | Retired | 254 | 327 | — | — | — | — |
 
-| Evidence | Purpose and status |
-| --- | --- |
-| [Decision log](DECISIONS.md) | Classifier selection, provenance, limitations, and retired approaches. |
-| [Classifier selection](2026-11-15-classifier-selection/) | Archived predictions and browser verification from the classifier trials. Historical alternatives are no longer executable options. |
-| [Original browser baseline](2026-11-15-browser-regression-baseline.json) | Historical baseline; do not adopt its embedded scoring assumptions as current policy. |
-| [Positive-policy baseline](2026-11-15-browser-regression-positives-baseline.json) | Browser evidence for the forehand/backhand positive policy on the starter corpus. |
-| [Preprocessing benchmark](2026-11-15-preprocessing-benchmark.json) | Historical timing experiment; not a performance guarantee for the current application or other hardware. |
-| [Fast-reader promotion](2026-11-16-fast-default-report.json) | Recorded paired correctness checks for the default-reader promotion on 20 clips and both complete sources. |
+Frozen-window accuracy counts tracking failures as misses. On USTA Night, a wrong-class call counts as both a miss and a false positive. Speed is processing time divided into video time, Python with MPS trackers and CPU GRU; 0.147× means five minutes of video took 34 minutes.
 
-The browser regression reports describe a retired check. Current model evaluations use [held-out windows and continuous test passages](../training/README.md#training-runs).
+### Current candidate vs release, by class
 
-## Evidence outside this checkout
+| Model | Frozen forehand errors / 307 | Frozen backhand errors / 237 | Frozen serve errors / 180 | Frozen background false calls / 16 | USTA forehands missed / 5 | USTA backhands missed / 5 | USTA serves missed / 4 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| GridTrackNet retrain | 15 | 12 | 3 | 2 | 1 | 2 | 0 |
+| Released | 10 | 11 | 8 | 4 | 2 | 2 | 0 |
 
-The promotion's raw traces, frozen source/model/lock bytes, checker, and lifecycle
-evidence are recorded under
-`experiments/sequential-decode/promotion-20261116/`.
-This is a machine-local location, not an artifact supplied by cloning this repo.
-Preserve that evidence before removing its worktree. The committed promotion
-report summarizes the run but does not replace its raw evidence.
+The candidate trades five more forehand errors for five fewer serve errors on the frozen windows. On USTA Night it gains one forehand and makes one fewer false call. Both differences are small for a single five-minute passage. [Experiment note](2026-12-06-gridtracknet-retrain.md)
 
-## Record a new experiment
+## Adding a result
 
-Give the experiment a dated name such as `2026-11-25-stroke-feature-pilot`.
-Use it for a short `model/experiments/<name>/README.md` in Git and a fresh
-`outputs/runs/<name>/` directory locally. For a repeat, give the new run a
-distinct name and link both runs from the experiment note.
+1. Select checkpoints and decoder settings on validation recordings only. Never tune on either benchmark.
+2. Score both benchmarks with the commands in their READMEs (linked above). Frozen windows: `python3 -m model.training.locked_benchmark score <predictions.json>`. USTA Night with the released detector: `uv run python -m model.training.run_continuous_benchmark > run.json`. Save the submission, score and runtime report under `outputs/runs/<name>/`.
+3. Add a row to **Results** with the checkpoint and the measured numbers. If it is the active candidate, replace the by-class rows and keep one short dated note (`YYYY-MM-DD-<name>.md`) beside this file with the training recipe, hashes and links to `outputs/runs/<name>/`.
+4. When a candidate is released or dropped, update its status and delete its note. Git history keeps the old write-ups.
 
-1. State the question and comparison. Identify the input manifest by path and
-   SHA-256, the split used, and any parent run or feature file. A new selection
-   of source labels belongs in its own dataset version.
-2. Record the command, code revision, model identities, and settings that
-   affect the result. Link existing run metadata when it already captures them.
-3. Name the file another experiment should consume and show how to read it.
-   Include the result, its units, and what the evidence supports.
-4. Link the note from this index. Record a resulting classifier or release
-   decision in the [decision log](DECISIONS.md). Back up local evidence using
-   the [recovery guide](../../docs/local-data.md).
-
-[Pretrained Tennis RNN versus the trained GRUs on the v2 test split](2026-11-28-pretrained-gru-test/README.md) compares all 300 labeled strokes and reports tracking coverage on the human subset.
-
-[GRU training on stroke classifier v3](2026-11-29-stroke-gru-v3/README.md) records the expanded selection and the matched joints-only and joints, ball and racket training run.
-
-The [Stroke GRU no-shot pilot](2026-11-30-no-shot-pilot/README.md) compares joints-only and fused checkpoints trained with a `no_shot` class on centered windows and continuous video.
+For changes meant to keep results identical (decoding, preprocessing, runtime speedups), follow the [optimization validation procedure](../../docs/optimization-regression.md) and add a speed row only after outputs match.

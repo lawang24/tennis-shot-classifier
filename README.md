@@ -36,16 +36,16 @@ for event in result["events"]:
     print(event["time"], event["stroke"], event["score"])
 ```
 
-To run a different GRU checkpoint, use the Python environment containing its PyTorch and YOLO tracker dependencies. Pass the checkpoint and the matching tracker directory from the training run. For example, from a checkout with the Stroke GRU no-shot pilot artifacts:
+To run a different GRU checkpoint, use the Python environment containing its PyTorch and YOLO tracker dependencies. Pass the checkpoint and the matching tracker directory from its training run:
 
 ```sh
 /path/to/tracker-env/bin/python -m demo.cli predict match.mp4 \
-  --checkpoint outputs/runs/no-shot-pilot-20261130/candidate/gru/joints_ball_racket.pt \
-  --trackers outputs/runs/stroke-gru-v3-20261129/snapshot/trackers \
-  --threshold 0.95 --min-gap 2 > predictions.json
+  --checkpoint trained-models/<run>/joints_ball_racket.pt \
+  --trackers outputs/runs/<run>/trackers \
+  --threshold 0.95 --min-gap 1.5 > predictions.json
 ```
 
-Choose `joints.pt` to run the pose tracker alone. A winning `no_shot` ends a stroke run. For the three-class models, every scored window assigns all its probability to stroke classes. The threshold and minimum gap determine which peaks become events. [Stroke GRU no-shot pilot and evaluated settings](model/experiments/2026-11-30-no-shot-pilot/README.md)
+A winning `no_shot` ends a stroke run. The threshold and minimum gap determine which peaks become events. [Current release, candidate and benchmark results](model/experiments/README.md)
 
 ## License
 

@@ -16,7 +16,7 @@ Git-ignored `datasets/` directory. Store generated run outputs in `outputs/runs/
 | `trained-models/<run>/` | Training automatically copies finished stroke classifier checkpoints here, grouped by run | Restore from the run’s `gru/` folder. The no-shot pilot stores its originals in `candidate/gru/`. |
 | `trained-models/antoine-tennis-rnn/` | Antoine Keller’s pretrained classifier, its browser export, and the MoveNet pose model it uses | Copy `tennis_rnn.h5`, `weights.json`, and `movenet.tflite` from the archived `benchmarks/tennis-rnn/` cache. |
 | Other `outputs/` subdirectories | May contain exports, score caches, or manual reviews | Inspect before cleanup; retain edited shot lists and any evidence referenced by reports. |
-| `model/experiments/` | Committed historical reports and prediction snapshots | Restore tracked files from Git; preserve any additional local raw evidence separately. |
+| `model/experiments/` | Committed model status page and the active candidate's note | Restore from Git. Older reports remain in Git history. |
 | `model/_antoine_tennis_rnn_basline/`, `benchmarks/tennis-rnn/` | Archived Antoine baseline code and downloaded weights | Back up these local files with the historical runs that use them. |
 | `demo/public/runtime/` | Staged browser runtime | Recreate with `npm run setup`. |
 | `dist/`, `node_modules/`, `.venv/`, Python caches | Build output, installed dependencies, caches | Recreate from source and lockfiles. |
@@ -70,7 +70,7 @@ recording path even when an original draft contains a historical path.
 Back up the active data directories and the historical inputs required by any
 saved run. Preserve symlinks as links.
 
-The [experiment index](../model/experiments/README.md) also identifies raw evidence in a
-separate local worktree that is not included in a fresh clone.
+Raw evidence for the November 16 decoder promotion is in the machine-local
+`experiments/sequential-decode/promotion-20261116/` worktree, which a fresh clone does not include.
 
 The [USTA Night continuous benchmark](../datasets/continuous_benchmarks/README.md) uses the full original video under `datasets/recordings/deuce-bags-45-usta-night-singles-2025/media/`. When restoring the December 5 archive, place the frozen [index](../datasets/continuous_benchmarks/index.json) and [review](../datasets/continuous_benchmarks/review.json) directly in `datasets/continuous_benchmarks/`. Its training exclusion is recorded in the [continuous benchmark registry](../model/training/continuous_suites.json).
