@@ -144,6 +144,10 @@ summary::marker { font-size: 10px; }
 #shots button { min-height: 32px; padding: 3px; border: 0; font-weight: 400; font-variant-numeric: tabular-nums; }
 footer { margin: 16px 0; padding-top: 10px; border-top: 1px solid var(--line); }
 #download-results { min-height: 30px; padding: 0; border: 0; color: var(--muted); font-size: 12px; text-decoration: underline; text-underline-offset: 3px; }
+.about { margin: 40px 0 64px; padding-top: 28px; border-top: 1px solid var(--line); line-height: 1.6; }
+.about h2 { font-size: 21px; font-weight: 650; letter-spacing: -.02em; margin-bottom: 12px; }
+.about p + p { margin-top: 10px; }
+.about a { color: inherit; text-underline-offset: 3px; }
 @media (max-width: 44rem) {
   .monitor { flex-direction: column; }
   #results { flex: auto; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: .85rem 1rem; }
