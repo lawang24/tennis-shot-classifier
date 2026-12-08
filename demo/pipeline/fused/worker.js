@@ -5,6 +5,7 @@ import {fillRacketGap} from './flow.js';
 import {fps, frames, packWindow, reflectPlayingHand} from './window.js';
 
 let runtime,
+  loading,
   mirror,
   leftHanded,
   canvas,
@@ -97,11 +98,22 @@ async function track({frame, repetitions}, ball, results) {
   if (pending.length === 10) await emit(pending.shift(), results);
 }
 
+// The page sends 'load' before a video is chosen so the trackers are ready for the first frame.
+function load(base) {
+  loading ??= loadRuntime(base);
+  return loading;
+}
+
 self.onmessage = async ({data}) => {
+  if (data.type === 'load') {
+    // Errors are reported to the run that sends 'init'.
+    load(data.base).catch(() => {});
+    return;
+  }
   try {
     let results = [];
     if (data.type === 'init') {
-      runtime = await loadRuntime(data.base);
+      runtime = await load(data.base);
       mirror = data.mirrored;
       leftHanded = data.leftHanded;
     } else if (data.type === 'frame') {

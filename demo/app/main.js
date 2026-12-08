@@ -54,6 +54,10 @@ const bars = manifest.classes.map(name => {
 
 let videoFile, url, active, samples = [], lastSample, playbackCounts;
 
+// Load the trackers and stroke model while the user picks a video.
+const analysis = import('../pipeline/fused/analyze.js');
+analysis.then(({prepareRuntime}) => prepareRuntime(import.meta.env.BASE_URL), () => {});
+
 function clockTime(time) {
   const hundredths = Math.floor(time * 100);
   const minutes = Math.floor(hundredths / 6000);
@@ -199,7 +203,7 @@ async function runAnalysis() {
     leftHanded: playingHand.value === 'left',
   };
   try {
-    const {analyzeVideo} = await import('../pipeline/fused/analyze.js');
+    const {analyzeVideo} = await analysis;
     if (active !== controller) return;
     controller.signal.throwIfAborted();
     const result = await analyzeVideo(url, options, controller.signal, (message, percent, update) => {

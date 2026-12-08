@@ -4,6 +4,34 @@ import {waitForMedia} from '../media.js';
 import {nativeFrames, sourceDuration, VideoReadError} from './source.js';
 import {detectOptions} from './config.js';
 
+// One spare worker loads OpenCV and the ONNX sessions before a video is chosen.
+// Each worker runs a single analysis, so every run starts from fresh tracker state.
+let spare,
+  running = 0;
+
+function runtimeBase(assetBase) {
+  return new URL('runtime/stroke-gru/', new URL(assetBase, location.href)).href;
+}
+
+export function prepareRuntime(assetBase) {
+  if (spare || running) return;
+  const base = runtimeBase(assetBase);
+  const worker = new Worker(base + 'worker.js');
+  const prepared = {base, worker, failed: false};
+  // A script error fires before a run attaches its handlers, so start that run on a new worker.
+  worker.addEventListener('error', () => { prepared.failed = true; }, {once: true});
+  worker.postMessage({type: 'load', base});
+  spare = prepared;
+}
+
+function takeWorker(base) {
+  const prepared = spare;
+  spare = undefined;
+  if (prepared?.base === base && !prepared.failed) return prepared.worker;
+  prepared?.worker.terminate();
+  return new Worker(base + 'worker.js');
+}
+
 export async function analyzeVideo(url, options, signal, progress) {
   try {
     return await analyzeAttempt(url, options, signal, progress, true);
@@ -15,8 +43,9 @@ export async function analyzeVideo(url, options, signal, progress) {
 }
 
 async function analyzeAttempt(url, options, signal, progress, useWebCodecs) {
-  const base = new URL('runtime/stroke-gru/', new URL(options.assetBase, location.href)).href;
-  const worker = new Worker(base + 'worker.js');
+  const base = runtimeBase(options.assetBase);
+  const worker = takeWorker(base);
+  running++;
   const samples = [],
     poses = [];
   const video = document.createElement('video');
@@ -85,8 +114,11 @@ async function analyzeAttempt(url, options, signal, progress, useWebCodecs) {
     };
   } finally {
     worker.terminate();
+    running--;
     signal.removeEventListener('abort', abort);
     video.removeAttribute('src');
     video.load();
+    // Load the next worker in the background so a rerun or new video starts tracking at once.
+    prepareRuntime(options.assetBase);
   }
 }
