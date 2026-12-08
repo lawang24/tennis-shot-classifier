@@ -14,7 +14,7 @@ Use explicit units such as selected classifier windows, AI draft marks, or usabl
 
 # Training checkpoints
 
-Reserve every recording group in the [permanent AI test set](datasets/frozen_benchmark/README.md) for evaluation across generations, including alternate passes, cuts and re-encodes. Use the frozen windows and passages for comparisons. Select checkpoints and decoder settings on validation recordings. New dataset readers that bypass `load_manifest` must call `model.training.holdout_isolation.verify_holdout_isolation(manifest)` before training or tuning.
+Reserve every recording group in the [permanent AI test set](datasets/window_benchmarks/README.md) for evaluation across generations, including alternate passes, cuts and re-encodes. Reserve the recording groups and alternate uploads in the [continuous benchmark registry](model/training/continuous_suites.json) under the same policy. Use the frozen windows and [five-minute USTA Night benchmark](datasets/continuous_benchmarks/README.md) for comparisons. Select checkpoints and decoder settings on validation recordings. New dataset readers that bypass `load_manifest` must call `model.training.holdout_isolation.verify_holdout_isolation(manifest)` before training or tuning.
 
 When adding a trainer or a one-off training run, keep the finished checkpoint in the run directory and call `model.training.checkpoints.publish_checkpoint(run_directory, checkpoint)` to copy it into the repository’s Git-ignored `trained-models/` folder.
 

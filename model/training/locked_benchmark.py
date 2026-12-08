@@ -11,7 +11,8 @@ import re
 from model.training.build_dataset import file_sha256
 
 
-BENCHMARK_DIR = Path(__file__).resolve().parents[2] / "datasets" / "frozen_benchmark"
+DATASETS_DIR = Path(__file__).resolve().parents[2] / "datasets"
+BENCHMARK_DIR = DATASETS_DIR / "window_benchmarks"
 BENCHMARK_SHA256 = "346e381d9ac6e878e1499229c8e14fe1d4f45fdc7792d7213522e0ba8bced173"
 
 

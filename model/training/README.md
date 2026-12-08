@@ -127,7 +127,15 @@ passes. AI drafts can overlap the classifier labels. The command reports unavail
 
 ## Training runs
 
-Compare generations on the [permanent AI test set](../../datasets/frozen_benchmark/README.md). It fixes 740 centered windows, two reviewed passages, media identities and scoring rules independently of the current training selection. The guide includes commands for checking the seven recordings, scoring a new generation and comparing its results with the [no-shot pilot and pretrained Antoine](../../trained-models/test-accuracy.md).
+The [window benchmark](../../datasets/window_benchmarks/README.md) compares classification on 740 centered windows across seven reserved recordings. The [USTA Night continuous benchmark and run history](../../datasets/continuous_benchmarks/README.md) measure stroke detection from 35:00 to 40:00 of one reserved match, including the time between points.
+
+Run the released Python detector on USTA Night from the repository root. The JSON includes event-level true positives, false positives, false negatives, misses without tracking, precision, recall, false calls per reviewed minute and processing speed.
+
+```sh
+uv run python -m model.training.run_continuous_benchmark > continuous-run.json
+```
+
+Use `--suite original` to reproduce historical Joe and Jason passage results. The training loader protects the window and continuous benchmark recording groups. Select checkpoints and decoder settings on separate validation recordings.
 
 The four-class pipeline locks decoder settings on validation passages, scores continuous test passages for missed events and false calls, and evaluates centered four-class test windows. The fused-versus-Antoine comparison also reports groundstroke recall, false positives and tracking failures on held-out forehand, backhand and background windows. [Four-class runner](../../outputs/runs/fused-four-retrain-20261130/run_pipeline.py) · [Groundstroke scoring](groundstroke-metrics.mjs)
 

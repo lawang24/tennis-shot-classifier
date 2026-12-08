@@ -40,6 +40,11 @@ class HoldoutIsolationTest(unittest.TestCase):
                 "locked-source": self.reserved, "other": dict(independent, split=split),
             }, "splits": {}})
 
+    def test_long_passage_holdout_blocks_renamed_source(self):
+        source = {"split": "validation", "youtube_id": "6F4CRuK_ttc", "media": {}}
+        with self.assertRaisesRegex(ValueError, "Locked test recording"):
+            verify_holdout_isolation({"sources": {"recut": source}, "splits": {}})
+
     def test_evaluation_source_placed_in_a_training_partition_is_rejected(self):
         for partition in ({"source_ids": ["locked-source"]}, {"events": [{"source_id": "locked-source"}]}):
             with self.subTest(partition=partition), self.assertRaisesRegex(ValueError, "different split"):

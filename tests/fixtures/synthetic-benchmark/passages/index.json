@@ -9,7 +9,8 @@
       "start": 0,
       "end": 20,
       "media_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-      "review_file": "example.json"
+      "review_file": "example.json",
+      "review_sha256": "95a5a43ea536032bc62fbf1cd35455e1779a91249439d877a2450852224ed590"
     }
   ]
 }

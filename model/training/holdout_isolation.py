@@ -1,5 +1,12 @@
 """Keep benchmark recordings and their variants out of fitting and model selection."""
 
+import json
+from pathlib import Path
+
+
+def continuous_suites():
+    return json.loads(Path(__file__).with_name("continuous_suites.json").read_bytes())
+
 
 def _identities(source_id, source):
     return {
@@ -19,6 +26,10 @@ def verify_holdout_isolation(manifest):
     reserved = set()
     for source_id, source in load_benchmark()["sources"].items():
         reserved.update(_identities(source_id, source))
+
+    for suite in continuous_suites().values():
+        for source_id, source in suite["sources"].items():
+            reserved.update(_identities(source_id, source))
 
     for source_id, source in manifest["sources"].items():
         if source["split"] in ("train", "validation"):

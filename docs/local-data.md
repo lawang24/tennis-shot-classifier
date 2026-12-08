@@ -6,7 +6,8 @@ Git-ignored `datasets/` directory. Store generated run outputs in `outputs/runs/
 | Location | Role | Recovery |
 | --- | --- | --- |
 | `datasets/recordings/` | Original videos, download metadata and media manifests, grouped by recording collection or match | Back up the media and manifests together. |
-| `datasets/frozen_benchmark/` | Permanent AI test windows and reviewed passages | Back up the seven recordings named in `benchmark.json` alongside these references. [Verification and scoring](../datasets/frozen_benchmark/README.md) |
+| `datasets/window_benchmarks/` | Permanent centered AI test windows | Back up the seven recordings named in `benchmark.json` alongside these references. [Verification and scoring](../datasets/window_benchmarks/README.md) |
+| `datasets/continuous_benchmarks/` | Reviewed continuous footage, contact times and uncertain intervals | Back up the passage index, review files and hash-matched original media. [Continuous benchmark](../datasets/continuous_benchmarks/README.md) |
 | `datasets/annotations/ai/<match>/` | Match metadata, canonical AI drafts, alternate passes and review evidence | Read `metadata.json` for the source URL, recording path and hash, and each pass's label file and recorded model. Label paths are relative to the match folder. A null model or URL means the source record did not identify one. |
 | `datasets/dataset-manifests/` | Classifier selections. `current-four-class/` holds the current training set, `stroke-only-view/` selects its three stroke classes, and `archive-*/` holds earlier selections and their audits. | Preserve the old-name symlinks, manifests, referenced media and annotations together. See [training](../model/training/README.md). |
 | `small-clip.mov`, `inputs/`, source videos referenced by manifests | Original recordings | Restore byte-for-byte from a separate backup. |
@@ -53,9 +54,11 @@ videos.
    portable. Do not rewrite frozen files to adapt them to another machine.
 4. Verify restored classifier selections with the [manifest verification command](../model/training/README.md).
 
+Restore the historical Joe and Jason passage files under `datasets/window_benchmarks/passages/` so the window manifest can verify their hashes. The December 2 training selection pins two provenance ledgers by checksum. Their historical benchmark path identifies the [window manifest](../datasets/window_benchmarks/benchmark.json). The [archived scoring scripts](../../tennis-shot-recognition-local-archive/2026-12-05-benchmark-paths/outputs) preserve the code hashes recorded by the December 3 evaluation runs.
+
 Use `datasets/recordings/`, `datasets/annotations/ai/` and `datasets/dataset-manifests/` for new data.
 The Finder-hidden `datasets/stroke-datasets` symlink resolves paths stored in
-checksummed manifests, the frozen benchmark and saved runs.
+checksummed manifests, the window benchmark and saved runs.
 The 2026-11-28 recording rename produced a new regression snapshot and updated local
 manifest checksums. Original frozen files, source recordings, version manifests,
 and affected run metadata are archived under
@@ -69,3 +72,5 @@ saved run. Preserve symlinks as links.
 
 The [experiment index](../model/experiments/README.md) also identifies raw evidence in a
 separate local worktree that is not included in a fresh clone.
+
+The [USTA Night continuous benchmark](../datasets/continuous_benchmarks/README.md) uses the full original video under `datasets/recordings/deuce-bags-45-usta-night-singles-2025/media/`. When restoring the December 5 archive, place the frozen [index](../datasets/continuous_benchmarks/index.json) and [review](../datasets/continuous_benchmarks/review.json) directly in `datasets/continuous_benchmarks/`. Its training exclusion is recorded in the [continuous benchmark registry](../model/training/continuous_suites.json).

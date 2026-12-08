@@ -1,0 +1,15 @@
+{
+  "usta-night-2025": {
+    "index_sha256": "c4d8a51d32dd99142ea8293d980fe89bd2e1d818cd7f9ae6a59aa220e24aef85",
+    "sources": {
+      "deuce-bags-45-usta-night-singles-2025": {
+        "split_group": "deuce-bags-45-usta-night-singles-2025",
+        "youtube_id": "6F4CRuK_ttc",
+        "media": {
+          "sha256": "82718cc91be64d7056afe019e202ee5bbededc5ce6364fb3c5373f8f93705c42"
+        }
+      }
+    },
+    "directory": "."
+  }
+}
