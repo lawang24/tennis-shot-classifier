@@ -5,8 +5,10 @@ from collections import Counter
 import csv
 from hashlib import sha256
 import json
+import os
 from pathlib import Path
 import re
+import sys
 
 from model.training.build_dataset import file_sha256
 
@@ -19,6 +21,22 @@ BENCHMARK_SHA256 = "346e381d9ac6e878e1499229c8e14fe1d4f45fdc7792d7213522e0ba8bce
 def verify_file(path, expected):
     if file_sha256(path) != expected:
         raise ValueError(f"SHA-256 mismatch for {path}")
+
+
+# Opt-in substitute recordings, such as YouTube re-downloads, for machines without the original media.
+# Label, review and benchmark files are still verified. Results are not comparable to verified runs.
+UNVERIFIED_MEDIA_ENV = "TSC_UNVERIFIED_MEDIA"
+unverified_media = {}
+
+
+def verify_media(path, expected):
+    """Verify a recording, or with TSC_UNVERIFIED_MEDIA=1 record a substitute's actual hash."""
+    if os.environ.get(UNVERIFIED_MEDIA_ENV) != "1":
+        return verify_file(path, expected)
+    actual = file_sha256(path)
+    if actual != expected:
+        unverified_media[str(path)] = {"expected_sha256": expected, "actual_sha256": actual}
+        print(f"WARNING: using unverified recording {path}", file=sys.stderr)
 
 
 def load_benchmark():
@@ -88,13 +106,15 @@ def main():
             benchmark = load_benchmark()
             for source in benchmark["sources"].values():
                 media = source["media"]
-                verify_file(args.datasets / media["path"], media["sha256"])
+                verify_media(args.datasets / media["path"], media["sha256"])
             windows = centered_windows()
             result = {
                 "benchmark_id": benchmark["benchmark_id"], "benchmark_sha256": BENCHMARK_SHA256,
                 "verified_recordings": len(benchmark["sources"]), "centered_windows": len(windows),
                 "class_counts": dict(Counter(row["label"] for row in windows)),
             }
+            if unverified_media:
+                result["unverified_media"] = unverified_media
         else:
             result = score_centered(json.loads(args.predictions.read_bytes()))
     except (OSError, ValueError, TypeError, KeyError) as error:

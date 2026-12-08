@@ -16,7 +16,7 @@ from demo.events.events import detect_events
 from demo.features.stroke_gru import FPS
 from demo.pipeline.stroke_gru import sampled_frames, score_video
 from model.stroke_gru.release import MANIFEST, verify_assets
-from model.training.locked_benchmark import DATASETS_DIR, verify_file
+from model.training.locked_benchmark import DATASETS_DIR, unverified_media, verify_media
 from model.training.holdout_isolation import continuous_suites
 from model.training.score_holdout_passages import DEFAULT_SUITE, load_passage_index, score_passages, suite_location
 
@@ -37,7 +37,7 @@ def passage_samples(frames, start, stop):
 
 def run_passage(passage, context, classifier, trackers):
     path = DATASETS_DIR.parent / passage["media_path"]
-    verify_file(path, passage["media_sha256"])
+    verify_media(path, passage["media_sha256"])
     capture = cv2.VideoCapture(str(path))
     try:
         fps = capture.get(cv2.CAP_PROP_FPS)
@@ -95,6 +95,7 @@ def run(suite=DEFAULT_SUITE):
     elapsed = sum(p["elapsed_seconds"] for p in timings.values())
     footage = sum(p["processed_seconds"] for p in timings.values())
     return {
+        "media_verified": not unverified_media, "unverified_media": unverified_media,
         "score": report, "submission": submission, "settings": settings, "assets": MANIFEST["assets"],
         "performance": {
             "runtime": "Python ONNX Runtime CPU", "platform": platform.platform(),
