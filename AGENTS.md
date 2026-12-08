@@ -25,3 +25,7 @@ Before changing video decoding, frame selection, preprocessing, tracking, models
 Evaluate classifiers on held-out windows and continuous test passages. Report missed strokes, false positives and tracking failures.
 
 Preserve immutable frozen datasets and raw human labels. Equivalent optimizations must also preserve full inputs and scores; clip accuracy alone is insufficient. Keep optimization work isolated. Do not merge or deploy without explicit user authorization.
+
+# Browser ONNX Runtime pin
+
+The browser demo pins `onnxruntime-web` to the dev build `1.33.0-dev.20261112-74f861c52`. Stable releases through 1.31.1 have a WebGPU `Conv2dMM` bug that misreads 9-channel inputs, which leaves TrackNet with almost no ball detections (fix: microsoft/onnxruntime#33432, in GitHub release v1.32.0). Keep the exact pin until a stable `onnxruntime-web` of 1.32.0 or later reaches npm, then move to it and rerun `experiments/browser-profile/tracker-research/layout-root-cause/reproduce.html` and the browser benchmark. Do not use `preferredLayout: 'NCHW'` as a workaround; it slows ball tracking by about 30%. Evidence: `outputs/runs/onnxruntime-web-dev-upgrade-20261207/`.
