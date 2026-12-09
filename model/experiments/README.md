@@ -36,4 +36,4 @@ The GridTrackNet release trades five more forehand errors for five fewer serve e
 3. Add a row to **Results** with the checkpoint and the measured numbers. If it is the active candidate, replace the by-class rows and keep one short dated note (`YYYY-MM-DD-<name>.md`) beside this file with the training recipe, hashes and links to `outputs/runs/<name>/`.
 4. When a candidate is released or dropped, update its status and delete its note. Git history keeps the old write-ups.
 
-For changes meant to keep results identical (decoding, preprocessing, runtime speedups), follow the [optimization validation procedure](../../docs/optimization-regression.md) and add a speed row only after outputs match.
+For changes meant to keep results identical (decoding, preprocessing, runtime speedups), follow the [optimization validation procedure](../../AGENTS.md#optimization-regression-instructions) and add a speed row only after outputs match.

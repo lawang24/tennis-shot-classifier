@@ -8,13 +8,13 @@ This is intended to work on camera angle from behind the player, not requiring a
 
 
 ### Court Level
-![The stroke counter records Fonseca’s serve and both forehands.](docs/media/alcaraz-fonseca-three-shots-readme.gif)
+![The stroke counter records Fonseca’s serve and both forehands.](demo/media/alcaraz-fonseca-three-shots-readme.gif)
 
 ### Off-center
-![The stroke counter records Nadal’s left-handed serve and his first forehand after the return.](docs/media/nadal-rune-readme.gif)
+![The stroke counter records Nadal’s left-handed serve and his first forehand after the return.](demo/media/nadal-rune-readme.gif)
 
 ### Aerial View
-![The overlay tracks the near player through two consecutive backhands.](docs/media/tiafoe-dimitrov-readme.gif)
+![The overlay tracks the near player through two consecutive backhands.](demo/media/tiafoe-dimitrov-readme.gif)
 
 **Original videos** · [Alcaraz vs. Fonseca](https://www.youtube.com/watch?v=5gj4iLvsQOo) (Tennis TV) · [Nadal vs. Rune](https://www.youtube.com/watch?v=bOW5C-0a5QQ) (Tennis Section) · [Tiafoe vs. Dimitrov](https://commons.wikimedia.org/wiki/File:2024_US_Open._Grigor_Dimitrov_vs._Frances_Tiafoe.webm) (Oleg Yunakov, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), cropped and trimmed with tracking overlay).
 
@@ -26,7 +26,7 @@ uv run tennis-shot-classifier setup
 uv run tennis-shot-classifier predict /path/to/match.mp4 > predictions.json
 ```
 
-The CLI and browser use the same bundled fused Stroke GRU and pose, ball, and racket trackers. Setup verifies their checksums. Prediction prints JSON with the model identity, analyzed duration, number of classified windows, and timestamped forehands, backhands, and serves. Use `--mirrored` for horizontally flipped footage. [Output fields](docs/model.md)
+The CLI and browser use the same bundled fused Stroke GRU and pose, ball, and racket trackers. Setup verifies their checksums. Prediction prints JSON with the model identity, analyzed duration, number of classified windows, and timestamped forehands, backhands, and serves. Use `--mirrored` for horizontally flipped footage. [Output fields](model/README.md#run-the-model-on-a-video)
 
 ```python
 from demo.pipeline import recognize_video
@@ -45,7 +45,14 @@ To run a different GRU checkpoint, use the Python environment containing its PyT
   --threshold 0.95 --min-gap 1.5 > predictions.json
 ```
 
-A winning `no_shot` ends a stroke run. The threshold and minimum gap determine which peaks become events. [Current release, candidate and benchmark results](model/experiments/README.md)
+A winning `no_shot` ends a stroke run. The threshold and minimum gap determine which peaks become events. [Event detection](demo/events/README.md) · [Current release, candidate and benchmark results](model/experiments/README.md)
+
+## How it works
+
+The documentation is split in two:
+
+- **[Model](model/README.md):** how a video becomes strokes, and how the model was labeled, trained, evaluated and released. Also the full Python CLI reference.
+- **[Browser demo](demo/README.md):** how the demo runs the model in your browser, what the results file contains, current speed, and how to build and run it locally.
 
 ## License
 
