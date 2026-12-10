@@ -92,7 +92,9 @@ async function analyzeAttempt(url, options, signal, progress, useWebCodecs) {
       0,
       {samples, poses, time: 0, duration: 0},
     );
-    await waitForMedia(video, 'loadeddata', signal, () => {
+    // iOS WebKit never buffers frame data for a paused, detached video, so
+    // 'loadeddata' would not fire there. Metadata is enough for the duration.
+    await waitForMedia(video, 'loadedmetadata', signal, () => {
       video.src = url;
     });
     duration = await sourceDuration(options.blob, video);

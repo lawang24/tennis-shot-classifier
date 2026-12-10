@@ -97,7 +97,8 @@ export async function* nativeFrames(blob, video, duration, signal, useWebCodecs)
   for (let index = 0; index < native; index++) {
     signal.throwIfAborted();
     const time = Math.min(index / rate, duration - 0.0001);
-    if (Math.abs(video.currentTime - time) > 0.0001)
+    // Seek even to the current time when no frame is decoded yet (iOS loads only metadata).
+    if (Math.abs(video.currentTime - time) > 0.0001 || video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA)
       await waitForMedia(video, 'seeked', signal, () => {
         video.currentTime = time;
       });

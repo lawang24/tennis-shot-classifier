@@ -15,6 +15,7 @@ const playingHand = document.querySelector('#playing-hand');
 const cancelButton = document.querySelector('#cancel');
 const progress = document.querySelector('#progress');
 const status = document.querySelector('#status');
+const keepOpen = document.querySelector('#keep-open');
 const results = document.querySelector('#results');
 const summary = document.querySelector('#summary');
 const shots = document.querySelector('#shots');
@@ -53,6 +54,24 @@ const bars = manifest.classes.map(name => {
 });
 
 let videoFile, url, active, samples = [], lastSample, playbackCounts;
+
+// Keep the screen on during analysis: mobile browsers pause a page when the screen locks.
+// The browser drops the lock whenever the tab is hidden, so take it again on return.
+let wakeLock;
+async function holdWakeLock() {
+  if (!active || wakeLock || document.visibilityState !== 'visible' || !navigator.wakeLock) return;
+  try {
+    const lock = await navigator.wakeLock.request('screen');
+    if (!active) return lock.release();
+    wakeLock = lock;
+    lock.addEventListener('release', () => { if (wakeLock === lock) wakeLock = undefined; });
+  } catch { /* Not allowed here, e.g. in low-power mode. */ }
+}
+function releaseWakeLock() {
+  wakeLock?.release().catch(() => {});
+  wakeLock = undefined;
+}
+document.addEventListener('visibilitychange', holdWakeLock);
 
 // Load the trackers and stroke model while the user picks a video.
 const analysis = import('../pipeline/fused/analyze.js');
@@ -194,8 +213,9 @@ async function runAnalysis() {
   renderScores(0);
   let countStrokes = createStrokeCounter(manifest.classes, detectOptions);
   let lastPreview = -Infinity;
-  cancelButton.hidden = progress.hidden = false;
+  cancelButton.hidden = progress.hidden = keepOpen.hidden = false;
   progress.value = 0;
+  holdWakeLock();
   const options = {
     blob: videoFile,
     assetBase: import.meta.env.BASE_URL,
@@ -247,7 +267,8 @@ async function runAnalysis() {
     if (active === controller) {
       active = undefined;
       video.controls = true;
-      cancelButton.hidden = progress.hidden = true;
+      cancelButton.hidden = progress.hidden = keepOpen.hidden = true;
+      releaseWakeLock();
     }
   }
 }
