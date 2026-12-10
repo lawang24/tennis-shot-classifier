@@ -65,8 +65,8 @@ main:has(#player[hidden]) .controls {
   border: 1px solid var(--line);
   border-radius: 4px;
 }
-main:has(#player[hidden]) .source { flex: none; flex-direction: column; gap: 9px; }
-main:has(#player[hidden]) .privacy { display: block; color: var(--muted); font-size: 12px; }
+main:has(#player[hidden]) .source { flex: none; flex-wrap: wrap; justify-content: center; gap: 9px; }
+main:has(#player[hidden]) .privacy { display: block; flex-basis: 100%; text-align: center; color: var(--muted); font-size: 12px; }
 main:has(#results:not([hidden])) #selected-file, #selected-file:empty { display: none; }
 .actions { flex-wrap: wrap; font-size: 13px; }
 main:has(#player[hidden]) .actions { justify-content: center; }
