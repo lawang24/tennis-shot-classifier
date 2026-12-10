@@ -1,6 +1,6 @@
 # Model
 
-The Stroke GRU classifies two-second windows of the near player's tracked motion as `forehand`, `backhand`, `serve` or `no_shot`. An event detector turns those window scores into timestamped strokes. The released model is the **December 6 GridTrackNet Stroke GRU**. It correctly classifies 707 of 740 held-out stroke windows. On a five-minute stretch of continuous match play it finds 11 of 14 strokes and makes 13 false calls. [Results](experiments/README.md)
+The Stroke GRU classifies two-second windows of the near player's tracked motion as `forehand`, `backhand`, `serve` or `no_shot`. An event detector turns those window scores into timestamped strokes. The released model is the **December 6 GridTrackNet Stroke GRU**. It correctly classifies 707 of 740 held-out stroke windows. On a five-minute stretch of continuous match play it finds 11 of 14 strokes and makes 13 false calls. [Performance](PERFORMANCE.md)
 
 The Python CLI and the [browser demo](../demo/README.md) run the same released files. This guide covers how a video becomes strokes, how the model was built, and how to run it from Python.
 
@@ -56,7 +56,7 @@ Every generation is scored on the same two fixed benchmarks. Their recording gro
 | December 6 GridTrackNet GRU (released) | 707 | 11 | 13 |
 | December 3 fused GRU with TrackNet | 706 | 10 | 14 |
 
-The [results page](experiments/README.md) has every generation, errors by class, speed, and the steps for adding a result. The benchmark files and their detailed READMEs are local, under the Git-ignored `datasets/window_benchmarks/` and `datasets/continuous_benchmarks/`. Changes meant to leave results unchanged, such as decoding or runtime speedups, follow the [validation procedure for inference changes](../AGENTS.md#optimization-regression-instructions).
+The [performance page](PERFORMANCE.md) has every generation, errors by class, precision and recall, Python speed, and the steps for adding a result. The benchmark files and their detailed READMEs are local, under the Git-ignored `datasets/window_benchmarks/` and `datasets/continuous_benchmarks/`. Changes meant to leave results unchanged, such as decoding or runtime speedups, follow the [validation procedure for inference changes](../AGENTS.md#optimization-regression-instructions).
 
 ### 6. Release
 
@@ -99,7 +99,8 @@ Python decodes video with OpenCV and runs the networks with ONNX Runtime on CPU,
 | --- | --- |
 | [`stroke_gru/`](stroke_gru/) | Window spec, classifier loader, released ONNX files and manifest, export tools |
 | [`training/`](training/) | Dataset manifests and inventory, feature export, trainers, benchmark runners and scorers |
-| [`experiments/`](experiments/README.md) | Results for each generation and the active candidate's note |
+| [`PERFORMANCE.md`](PERFORMANCE.md) | Accuracy, precision, recall and Python speed for each generation |
+| [`experiments/`](experiments/README.md) | The active candidate's or latest release's experiment note |
 | [`../demo/features/`](../demo/features/), [`../demo/pipeline/`](../demo/pipeline/), [`../demo/events/`](../demo/events/README.md) | Tracking, window packing, the Python video pipeline and event detection, shared by training and inference |
 
 Further reading: [labeling workflow](../.agents/skills/label-tennis-strokes/SKILL.md) · [local data, selections and recovery](../.agents/skills/tennis-data-inventory/local-data.md) · [validating inference changes](../AGENTS.md#optimization-regression-instructions)

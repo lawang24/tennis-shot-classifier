@@ -64,7 +64,7 @@ Folders named `datasets/dataset-manifests/archive-*/` hold earlier selections (v
 | `trained-models/<run>/` | Training automatically copies finished stroke classifier checkpoints here, grouped by run | Restore from the run's `gru/` folder. The no-shot pilot stores its originals in `candidate/gru/`. |
 | `trained-models/antoine-tennis-rnn/` | Antoine Keller's pretrained classifier, its browser export, and the MoveNet pose model it uses | Copy `tennis_rnn.h5`, `weights.json`, and `movenet.tflite` from the archived `benchmarks/tennis-rnn/` cache. |
 | Other `outputs/` subdirectories | May contain exports, score caches, or manual reviews | Inspect before cleanup; retain edited shot lists and any evidence referenced by reports. |
-| `model/experiments/` | Committed model results page and the active candidate's note | Restore from Git. Older reports remain in Git history. |
+| `model/PERFORMANCE.md`, `model/experiments/` | Committed model performance page and the latest experiment note | Restore from Git. Older reports remain in Git history. |
 | `model/_antoine_tennis_rnn_basline/`, `benchmarks/tennis-rnn/` | Archived Antoine baseline code and downloaded weights | Back up these local files with the historical runs that use them. |
 | `demo/public/runtime/` | Staged browser runtime | Recreate with `npm run setup`. |
 | `dist/`, `node_modules/`, `.venv/`, Python caches | Build output, installed dependencies, caches | Recreate from source and lockfiles. |

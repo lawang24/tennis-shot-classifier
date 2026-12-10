@@ -40,3 +40,6 @@ models/
 # Python package build metadata
 *.egg-info/
 build/
+
+# Claude Code local settings and worktrees
+.claude/
