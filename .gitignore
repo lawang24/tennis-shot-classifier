@@ -31,6 +31,7 @@ models/
 /trained-models/
 *.pt
 *.mp4
+!demo/public/samples/*.mp4
 *.mov
 *.MOV
 *.mkv
