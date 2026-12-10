@@ -1,7 +1,7 @@
 # Stroke feature pilot
 
 Run one forehand, one backhand, and one serve from each training recording in
-the active [classifier manifest](../README.md). Selection uses a deterministic
+the active [classifier manifest](../../../.agents/skills/tennis-data-inventory/local-data.md#current-classifier-selection). Selection uses a deterministic
 spread through each recording. The extractor verifies source and label hashes
 before decoding. Validation and test footage stay outside the pilot.
 

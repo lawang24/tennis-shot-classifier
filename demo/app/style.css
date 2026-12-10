@@ -148,6 +148,13 @@ footer { margin: 16px 0; padding-top: 10px; border-top: 1px solid var(--line); }
 .about h2 { font-size: 21px; font-weight: 650; letter-spacing: -.02em; margin-bottom: 12px; }
 .about p + p { margin-top: 10px; }
 .about a { color: inherit; text-underline-offset: 3px; }
+.about h3 { font-size: 16px; font-weight: 650; margin: 28px 0 8px; }
+.about-note { padding: 10px 14px; border: 1px solid var(--line); border-radius: 8px; }
+.about-gallery { display: grid; gap: 20px; margin-top: 18px; }
+.about-gallery figure { margin: 0; }
+.about-gallery img { display: block; width: 100%; height: auto; border-radius: 6px; border: 1px solid var(--line); }
+.about-gallery figcaption { margin-top: 6px; font-size: 14px; opacity: .75; }
+.about-credits { margin-top: 18px; font-size: 13px; opacity: .7; }
 @media (max-width: 44rem) {
   .monitor { flex-direction: column; }
   #results { flex: auto; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: .85rem 1rem; }

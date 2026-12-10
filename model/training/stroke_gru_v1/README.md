@@ -1,7 +1,7 @@
 # First GRU training run
 
 The exporter uses the stroke feature pilot's trackers for all training and
-validation events in the supplied manifest. It defaults to the current selection documented in the [training guide](../README.md). Each feature window is saved
+validation events in the supplied manifest. It defaults to the current selection documented in the [local data reference](../../../.agents/skills/tennis-data-inventory/local-data.md#current-classifier-selection). Each feature window is saved
 individually, so rerunning the export with the same code, weights, manifest,
 device, and output folder resumes from the last completed window. The export
 keeps original annotation times. Boundary windows can shift slightly to

@@ -68,6 +68,15 @@ def ai_sources(root, issues):
                                repo_path(ai_dir / "<match>/metadata.json"), ai, pass_files)
 
 
+def class_view_source(path, root):
+    """The resolved selection a class view filters, or None for other manifests."""
+    try:
+        source = json.loads(path.read_bytes()).get("source_manifest")
+    except (OSError, ValueError, AttributeError):
+        return None
+    return (root / source).resolve() if source else None
+
+
 def selections(root, focus, issues):
     directory = root / "dataset-manifests"
     versions = {}
@@ -142,11 +151,12 @@ def report(focus):
     if current:
         rows.append([f"Selected {current['unit']}s", *label_cells(current["by_label"], classes, current["classes"]),
                      repo_path(focus)])
-        view_path = root / "dataset-manifests/stroke-only-view/manifest.json"
-        if focus == root / "dataset-manifests/current-four-class/manifest.json" and view_path in versions:
-            view = versions[view_path]
-            rows.append(["Stroke-only view (subset)", *label_cells(view["by_label"], classes, view["classes"]),
-                         repo_path(view_path)])
+        # Class views of the focused selection, such as its stroke-only view, are subsets. Archived views repeat them.
+        for view_path, view in versions.items():
+            if (view_path != focus and not view_path.parent.name.startswith("archive-")
+                    and class_view_source(view_path, root) == focus):
+                rows.append(["Stroke-only view (subset)", *label_cells(view["by_label"], classes, view["classes"]),
+                             repo_path(view_path)])
     if drafts:
         totals = Counter()
         for counts in drafts.videos.values():

@@ -18,7 +18,8 @@ from model.training.holdout_isolation import verify_holdout_isolation
 
 SPLITS = ("train", "validation", "test")
 SHOT_CLASSES = ("forehand", "backhand", "serve")
-DEFAULT_MANIFEST = Path("datasets/dataset-manifests/stroke-only-view/manifest.json")
+# Forehand, backhand and serve rows of the selection the release was trained on.
+DEFAULT_MANIFEST = Path("datasets/dataset-manifests/stroke-only-view-2026-12-02/manifest.json")
 
 
 # Older classifier selections pin this human label file at its original path.
