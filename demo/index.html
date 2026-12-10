@@ -84,8 +84,26 @@
       </div>
       <article class="about" aria-labelledby="about-title">
         <h2 id="about-title">About</h2>
-        <p>Open a tennis video filmed from behind a player and this page finds and counts that player’s forehands, backhands and serves. It tracks the player, ball and racket in each frame, and a small neural network recognizes each stroke from those movements.</p>
+        <p>Open a tennis video filmed from behind a player and this page finds and counts that player’s forehands, backhands and serves. When it finishes, you can jump to each stroke’s timestamp in the video and download the results as JSON.</p>
         <p>Everything runs in your browser. Your video is never uploaded. <a href="https://github.com/lawang24/tennis-shot-classifier">Source on GitHub</a></p>
+        <p class="about-note">It currently works only on a computer, not on phones or tablets. Speed depends on your hardware, so analysis may be slow on older machines.</p>
+        <h3>How it works</h3>
+        <p>We use existing models to extract features of the player, ball and racket in each frame, and a small neural network recognizes each stroke from those movements. For each moment of video it scores how likely a forehand, backhand, serve or no shot is, and a stroke is counted when a score passes the threshold.</p>
+        <div class="about-gallery">
+          <figure>
+            <img src="./media/about-serve.jpg" width="720" height="315" loading="lazy" alt="Fonseca tossing the ball to serve, with a tracked skeleton overlay; the panel scores the window 99.9% serve.">
+            <figcaption>Serve, filmed at court level.</figcaption>
+          </figure>
+          <figure>
+            <img src="./media/about-forehand.jpg" width="720" height="315" loading="lazy" alt="Fonseca hitting a forehand with the overlay; the panel scores the window 99.0% forehand and counts one forehand.">
+            <figcaption>Forehand, counted once its score passes the threshold.</figcaption>
+          </figure>
+          <figure>
+            <img src="./media/about-backhand.jpg" width="720" height="315" loading="lazy" alt="Tiafoe hitting a backhand seen from above; the panel scores the window 98.3% backhand.">
+            <figcaption>Backhand, from an aerial view.</figcaption>
+          </figure>
+        </div>
+        <p class="about-credits">Frames from <a href="https://www.youtube.com/watch?v=5gj4iLvsQOo">Alcaraz vs. Fonseca</a> (Tennis TV) and <a href="https://commons.wikimedia.org/wiki/File:2024_US_Open._Grigor_Dimitrov_vs._Frances_Tiafoe.webm">Tiafoe vs. Dimitrov</a> (Oleg Yunakov, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>, cropped with tracking overlay).</p>
       </article>
     </main>
     <script type="module" src="./app/main.js"></script>
