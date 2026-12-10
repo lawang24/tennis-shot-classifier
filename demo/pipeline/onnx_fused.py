@@ -43,25 +43,46 @@ def letterbox(image, size):
     return tensor, gain, np.array([left, top])
 
 
+# Width of the pose strip in the 960x540 letterbox resize, 960 pixels of the 1920x1080 raster.
+STRIP = 480
+
+
+def decode_poses(rows, gain, padding):
+    poses = []
+    for row in rows[rows[:, 4] >= .25][:12]:
+        box = np.clip((row[:4].reshape(2, 2) - padding) / gain, 0, RASTER).ravel()
+        joints = row[6:].reshape(-1, 3).copy()
+        joints[:, :2] = np.clip((joints[:, :2] - padding) / gain, 0, RASTER)
+        poses.append({"score": row[4], "box": box, "keypoints": joints})
+    return poses
+
+
 class ReleasedTrackers:
     fused = True
     flow_predict = staticmethod(flow_predict)
 
     def __init__(self, assets):
         self.pose = Session(assets / "pose.onnx")
+        self.pose_strip = Session(assets / "pose-strip.onnx")
         self.grid = Session(assets / "grid.onnx")
         self.racket = Session(assets / "racket.onnx")
 
     def track_pose(self, frame, previous):
+        # pose-strip.onnx is the same pose weights exported for a 544x480 input. With a previous
+        # center, pose runs on a 480-pixel-wide strip of the 960x540 resize the full letterbox
+        # uses. The first frame, and any frame where the strip finds no near player, use the full frame.
+        if previous is not None:
+            x0 = int(np.clip(np.floor(previous[0] / 2 + .5) - STRIP // 2, 0, 960 - STRIP))
+            half = cv2.resize(frame, (960, 540))
+            padded = cv2.copyMakeBorder(half[:, x0:x0 + STRIP], 2, 2, 0, 0, cv2.BORDER_CONSTANT,
+                                        value=(114, 114, 114))
+            tensor = cv2.dnn.blobFromImage(padded, 1/255, swapRB=True)
+            pose, center = select_near_pose(decode_poses(self.pose_strip(tensor)[0][0], .5, np.array([-x0, 2])),
+                                            previous)
+            if pose is not None:
+                return pose, center
         tensor, gain, padding = letterbox(frame, 960)
-        rows = self.pose(tensor)[0][0]
-        poses = []
-        for row in rows[rows[:, 4] >= .25][:12]:
-            box = np.clip((row[:4].reshape(2, 2) - padding) / gain, 0, RASTER).ravel()
-            joints = row[6:].reshape(-1, 3).copy()
-            joints[:, :2] = np.clip((joints[:, :2] - padding) / gain, 0, RASTER)
-            poses.append({"score": row[4], "box": box, "keypoints": joints})
-        return select_near_pose(poses, previous)
+        return select_near_pose(decode_poses(self.pose(tensor)[0][0], gain, padding), previous)
 
     def track_ball_group(self, frames):
         """GridTrackNet: five chronological 768x432 BGR frames in, one 1920x1080 position or None each."""

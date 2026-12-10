@@ -55,9 +55,35 @@ export function letterbox(cv, image, size) {
   return {data, shape: [1, 3, h + dh, w + dw], gain, left, top};
 }
 
+// pose-strip.onnx is the same pose weights exported for a 544x480 input. With a previous
+// center, pose runs on a 480-pixel-wide strip of the 960x540 resize the full letterbox uses,
+// padded by 2 rows above and below like the letterbox. The first frame, and any frame where
+// the strip finds no near player, use the full frame.
+const STRIP = 480;
+
+function stripInput(cv, image, previous) {
+  const x0 = Math.min(960 - STRIP, Math.max(0, Math.floor(previous[0] / 2 + 0.5) - STRIP / 2));
+  const data = withMats((keep) => {
+    const scaled = keep(new cv.Mat()),
+      padded = keep(new cv.Mat());
+    cv.resize(image, scaled, new cv.Size(960, 540), 0, 0, cv.INTER_LINEAR);
+    const strip = keep(scaled.roi(new cv.Rect(x0, 0, STRIP, 540)));
+    cv.copyMakeBorder(strip, padded, 2, 2, 0, 0, cv.BORDER_CONSTANT, new cv.Scalar(114, 114, 114, 255));
+    return planar(padded.data);
+  });
+  return {data, shape: [1, 3, 544, STRIP], gain: 0.5, left: -x0, top: 2};
+}
+
 export async function nearPlayer(runtime, frame, previous) {
-  const {data, shape, gain, left, top} = letterbox(runtime.cv, frame, 960);
-  const out = await infer(runtime, 'pose', data, shape);
+  if (previous) {
+    const pose = await decodeNearPlayer(runtime, 'pose-strip', stripInput(runtime.cv, frame, previous), previous);
+    if (pose) return pose;
+  }
+  return decodeNearPlayer(runtime, 'pose', letterbox(runtime.cv, frame, 960), previous);
+}
+
+async function decodeNearPlayer(runtime, model, {data, shape, gain, left, top}, previous) {
+  const out = await infer(runtime, model, data, shape);
   try {
     const tensor = out.output0;
     let best = null,

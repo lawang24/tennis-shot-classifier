@@ -4,6 +4,7 @@ import {detectOptions, centerDelay} from '../pipeline/fused/config.js';
 import {createStrokeCounter, createPlaybackCounter, displayedShots, sampleAt} from './scores.js';
 
 const fileInput = document.querySelector('#file');
+const sampleButton = document.querySelector('#sample');
 const downloadButton = document.querySelector('#download-results');
 let completedReport;
 const video = document.querySelector('#video');
@@ -181,10 +182,34 @@ downloadButton.addEventListener('click', () => {
 
 fileInput.addEventListener('change', () => {
   const file = fileInput.files[0];
-  if (!file) return;
-  videoFile = file;
   // Allow the same file to be opened again after a canceled or failed run.
   fileInput.value = '';
+  if (file) openVideo(file);
+});
+
+// A minute of practice filmed from behind a right-handed near player.
+const sampleName = 'Sample practice.mp4';
+sampleButton.addEventListener('click', async () => {
+  sampleButton.disabled = true;
+  status.textContent = 'Downloading sample video…';
+  try {
+    const response = await fetch(`${import.meta.env.BASE_URL}samples/practice.mp4`);
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const file = new File([await response.blob()], sampleName, {type: 'video/mp4'});
+    playingHand.value = 'right';
+    mirrored.checked = false;
+    openVideo(file);
+  } catch (error) {
+    status.textContent = `Could not load the sample video (${error.message}).`;
+  } finally {
+    sampleButton.disabled = false;
+  }
+});
+// The button stays disabled in the HTML until this script can handle a click.
+sampleButton.disabled = false;
+
+function openVideo(file) {
+  videoFile = file;
   if (url) URL.revokeObjectURL(url);
   url = URL.createObjectURL(file);
   video.src = url;
@@ -192,7 +217,7 @@ fileInput.addEventListener('change', () => {
   document.querySelector('#selected-file').textContent = file.name;
   player.hidden = false;
   runAnalysis();
-});
+}
 
 cancelButton.addEventListener('click', () => active?.abort());
 mirrored.addEventListener('change', runAnalysis);

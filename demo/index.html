@@ -37,6 +37,7 @@
         </div>
         <div class="source">
           <label class="file-button">Open video<input id="file" type="file" accept="video/*,.mov,.mp4,.mkv,.webm"></label>
+          <button id="sample" type="button" disabled>Try a sample</button>
           <span id="selected-file"></span>
           <span class="privacy">Your video stays on this device.</span>
         </div>
@@ -91,21 +92,21 @@
       <p class="device-note" role="note"><span class="device-note-icon" aria-hidden="true">!</span><span><strong>Computer only for now.</strong> No phone or tablet support yet. Speed depends on your hardware and GPU, so analysis may be slow on older machines. These are known issues and in active development.</span></p>
       <article class="about" aria-labelledby="about-title">
         <h2 id="about-title">About</h2>
-        <p>Upload any video, and automatically extract the near player's shots from uncut footage. When it finishes, you can jump to each stroke’s timestamp in the video and download the results as JSON.</p>
+        <p>Upload any video, and automatically extract the near player’s shots from uncut footage. When it finishes, you can jump to each stroke’s timestamp in the video and download the results as JSON.</p>
         <p>Everything runs in your browser. Your video is never uploaded. <a href="https://github.com/lawang24/tennis-shot-classifier">Source on GitHub</a></p>
         <h3>How it works</h3>
         <p>We use existing models to extract features of the player, ball and racket in each frame, and a small neural network recognizes each stroke from those movements. For each moment of video it scores how likely a forehand, backhand, serve or no shot is, and a stroke is counted when a score passes the threshold.</p>
         <div class="about-gallery">
           <figure>
-            <img src="./media/about-serve.jpg" width="720" height="315" loading="lazy" alt="Fonseca tossing the ball to serve, with a tracked skeleton overlay; the panel scores the window 99.9% serve.">
+            <img src="./media/about-serve.jpg" width="1152" height="504" loading="lazy" alt="Fonseca tossing the ball to serve, with a tracked skeleton overlay; the panel scores the window 99.9% serve.">
             <figcaption>Serve, filmed at court level.</figcaption>
           </figure>
           <figure>
-            <img src="./media/about-forehand.jpg" width="720" height="315" loading="lazy" alt="Fonseca hitting a forehand with the overlay; the panel scores the window 99.0% forehand and counts one forehand.">
+            <img src="./media/about-forehand.jpg" width="1152" height="504" loading="lazy" alt="Fonseca hitting a forehand with the overlay; the panel scores the window 99.0% forehand and counts one forehand.">
             <figcaption>Forehand, counted once its score passes the threshold.</figcaption>
           </figure>
           <figure>
-            <img src="./media/about-backhand.jpg" width="720" height="315" loading="lazy" alt="Tiafoe hitting a backhand seen from above; the panel scores the window 98.3% backhand.">
+            <img src="./media/about-backhand.jpg" width="1152" height="504" loading="lazy" alt="Tiafoe hitting a backhand seen from above; the panel scores the window 98.3% backhand.">
             <figcaption>Backhand, from an aerial view.</figcaption>
           </figure>
         </div>

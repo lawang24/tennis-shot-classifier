@@ -21,6 +21,7 @@
     "classifier.onnx": "1eac494b8b37c7f4129652edc63c224bf337a88c26b6deca3e4bfdcf8dd819cc",
     "grid.onnx": "d9b60179935ae507d2e2f941c42d15e1152c57e7cda1872939372652bd507b19",
     "pose.onnx": "8bb16c15ff58c8fc85cb60bc607e5e66af556f2b56901638ec340f4becface9a",
+    "pose-strip.onnx": "74f0c06a466aa279e73a3f08bd05d1d5d59df469d2645652708b3cdcb80d6500",
     "racket.onnx": "9251838e8fbccb8c51f15d41e89cc0111854f2e80469dcdc1fe7710890f92794"
   }
 }
