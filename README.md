@@ -45,14 +45,14 @@ To run a different GRU checkpoint, use the Python environment containing its PyT
   --threshold 0.95 --min-gap 1.5 > predictions.json
 ```
 
-A winning `no_shot` ends a stroke run. The threshold and minimum gap determine which peaks become events. [Event detection](demo/events/README.md) · [Current release, candidate and benchmark results](model/experiments/README.md)
+A winning `no_shot` ends a stroke run. The threshold and minimum gap determine which peaks become events. [Event detection](demo/events/README.md) · [Accuracy and speed](model/PERFORMANCE.md)
 
 ## How it works
 
 The documentation is split in two:
 
-- **[Model](model/README.md):** how a video becomes strokes, and how the model was labeled, trained, evaluated and released. Also the full Python CLI reference.
-- **[Browser demo](demo/README.md):** how the demo runs the model in your browser, what the results file contains, current speed, and how to build and run it locally.
+- **[Model](model/README.md):** how a video becomes strokes, and how the model was labeled, trained, evaluated and released. Also the full Python CLI reference. [Accuracy and Python speed](model/PERFORMANCE.md)
+- **[Browser demo](demo/README.md):** how the demo runs the model in your browser, what the results file contains, current speed, and how to build and run it locally. [Browser accuracy checks and speed](demo/PERFORMANCE.md)
 
 ## License
 

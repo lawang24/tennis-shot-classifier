@@ -54,9 +54,7 @@ Decoded pixels and tracker outputs can differ slightly between the two, so the w
 
 ## Speed
 
-The demo currently runs slower than real time. On December 8 the released build took 3 min 51 s to analyze a 30-second clip on an Intel i7 MacBook Pro with an AMD Radeon GPU. That is one provisional measurement. Pose tracking took 36% of the time, racket tracking 26% and ball tracking 15%; the classifier took under 1%.
-
-The profiling harness and its reports are local, under the Git-ignored `experiments/browser-profile/`. Before changing decoding, tracking, preprocessing or the runtime, follow the [validation procedure for inference changes](../AGENTS.md#optimization-regression-instructions).
+The demo runs slower than real time: in one provisional December 8 run, a 30-second clip took 3 min 51 s on an Intel MacBook Pro. Pose and racket tracking take most of the time. The [demo performance page](PERFORMANCE.md) has the stage profile, the checks that the browser matches Python, and how to measure.
 
 ## Build and run locally
 
