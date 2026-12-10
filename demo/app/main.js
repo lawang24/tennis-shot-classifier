@@ -15,6 +15,7 @@ const playingHand = document.querySelector('#playing-hand');
 const cancelButton = document.querySelector('#cancel');
 const progress = document.querySelector('#progress');
 const status = document.querySelector('#status');
+const keepOpen = document.querySelector('#keep-open');
 const results = document.querySelector('#results');
 const summary = document.querySelector('#summary');
 const shots = document.querySelector('#shots');
@@ -194,7 +195,7 @@ async function runAnalysis() {
   renderScores(0);
   let countStrokes = createStrokeCounter(manifest.classes, detectOptions);
   let lastPreview = -Infinity;
-  cancelButton.hidden = progress.hidden = false;
+  cancelButton.hidden = progress.hidden = keepOpen.hidden = false;
   progress.value = 0;
   const options = {
     blob: videoFile,
@@ -247,7 +248,7 @@ async function runAnalysis() {
     if (active === controller) {
       active = undefined;
       video.controls = true;
-      cancelButton.hidden = progress.hidden = true;
+      cancelButton.hidden = progress.hidden = keepOpen.hidden = true;
     }
   }
 }

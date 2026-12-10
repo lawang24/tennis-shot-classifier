@@ -75,6 +75,7 @@ main:has(#player[hidden]) .actions { justify-content: center; }
 .status-line { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 13px; }
 #status:not(:empty), #progress { margin-bottom: 12px; }
 #progress { width: min(200px, 30vw); height: 6px; }
+#keep-open { margin: -6px 0 12px; color: var(--muted); font-size: 12px; }
 
 .monitor {
   --forehand: #9ae38a;

@@ -40,6 +40,7 @@
         <span id="status" role="status"></span>
         <progress id="progress" max="100" value="0" aria-label="Analysis progress" hidden></progress>
       </div>
+      <p id="keep-open" hidden>Keep this tab open until analysis finishes.</p>
       <div id="player" hidden>
         <div class="monitor">
           <section class="screen" aria-label="Video playback">
@@ -84,7 +85,7 @@
       </div>
       <article class="about" aria-labelledby="about-title">
         <h2 id="about-title">About</h2>
-        <p>Open a tennis video filmed from behind a player and this page finds and counts that player’s forehands, backhands and serves. When it finishes, you can jump to each stroke’s timestamp in the video and download the results as JSON.</p>
+        <p>Automatically extract the player’s shots from uncut footage. When it finishes, you can jump to each stroke’s timestamp in the video and download the results as JSON.</p>
         <p>Everything runs in your browser. Your video is never uploaded. <a href="https://github.com/lawang24/tennis-shot-classifier">Source on GitHub</a></p>
         <p class="about-note">It currently works only on a computer, not on phones or tablets. Speed depends on your hardware, so analysis may be slow on older machines.</p>
         <h3>How it works</h3>
