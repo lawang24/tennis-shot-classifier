@@ -3,6 +3,7 @@ import manifest from '../../model/stroke_gru/browser-assets/manifest.json' with 
 import {detectOptions, centerDelay} from '../pipeline/fused/config.js';
 import {createStrokeCounter, createPlaybackCounter, displayedShots, sampleAt} from './scores.js';
 import './feedback.js';
+import {track, lengthBucket, sizeBucket, webgpuAvailable} from './analytics.js';
 
 const fileInput = document.querySelector('#file');
 const sampleButton = document.querySelector('#sample');
@@ -56,6 +57,41 @@ const bars = manifest.classes.map(name => {
 });
 
 let videoFile, url, active, samples = [], lastSample, playbackCounts;
+// Source of the open video ('upload' or 'sample') and the analytics context of the current run.
+let videoSource, run;
+
+// Resolves with the open video's length in seconds, or NaN if it cannot be read soon.
+function videoLength() {
+  if (video.readyState >= HTMLMediaElement.HAVE_METADATA) return Promise.resolve(video.duration);
+  return new Promise(resolve => {
+    const done = () => { clearTimeout(timer); resolve(video.duration); };
+    const timer = setTimeout(done, 3000);
+    video.addEventListener('loadedmetadata', done, {once: true});
+    video.addEventListener('error', done, {once: true});
+  });
+}
+
+function runParams(run, extra = {}) {
+  const {id, source, trigger, length, size, webgpu} = run;
+  return {
+    run_id: id, source, trigger, webgpu,
+    video_length_s: Number.isFinite(length) ? Math.round(length) : undefined,
+    video_length_bucket: lengthBucket(length),
+    file_size_bucket: size,
+    ...extra,
+  };
+}
+
+// A run still going when the page closes was abandoned; a beacon survives the unload.
+addEventListener('pagehide', () => {
+  if (!run || run.ended) return;
+  run.ended = true;
+  track('analysis_abandon', runParams(run, {
+    progress_pct: Math.round(progress.value),
+    elapsed_s: Math.round((performance.now() - run.started) / 1000),
+    transport_type: 'beacon',
+  }));
+});
 
 // Keep the screen on during analysis: mobile browsers pause a page when the screen locks.
 // The browser drops the lock whenever the tab is hidden, so take it again on return.
@@ -171,6 +207,7 @@ function showResults(result) {
 
 downloadButton.addEventListener('click', () => {
   if (!completedReport) return;
+  track('report_download', run ? {run_id: run.id} : {});
   const json = JSON.stringify(completedReport, (_, value) =>
     ArrayBuffer.isView(value) ? Array.from(value) : value);
   const href = URL.createObjectURL(new Blob([json], {type: 'application/json'}));
@@ -185,7 +222,7 @@ fileInput.addEventListener('change', () => {
   const file = fileInput.files[0];
   // Allow the same file to be opened again after a canceled or failed run.
   fileInput.value = '';
-  if (file) openVideo(file);
+  if (file) openVideo(file, 'upload');
 });
 
 // A minute of practice filmed from behind a right-handed near player.
@@ -199,7 +236,7 @@ sampleButton.addEventListener('click', async () => {
     const file = new File([await response.blob()], sampleName, {type: 'video/mp4'});
     playingHand.value = 'right';
     mirrored.checked = false;
-    openVideo(file);
+    openVideo(file, 'sample');
   } catch (error) {
     status.textContent = `Could not load the sample video (${error.message}).`;
   } finally {
@@ -209,26 +246,47 @@ sampleButton.addEventListener('click', async () => {
 // The button stays disabled in the HTML until this script can handle a click.
 sampleButton.disabled = false;
 
-function openVideo(file) {
+function openVideo(file, source) {
   videoFile = file;
+  videoSource = source;
   if (url) URL.revokeObjectURL(url);
   url = URL.createObjectURL(file);
   video.src = url;
   sourceName.textContent = file.name;
   document.querySelector('#selected-file').textContent = file.name;
   player.hidden = false;
-  runAnalysis();
+  videoLength().then(length => track('video_selected', {
+    source, file_size_bucket: sizeBucket(file.size),
+    video_length_s: Number.isFinite(length) ? Math.round(length) : undefined,
+    video_length_bucket: lengthBucket(length),
+  }));
+  runAnalysis('new_video');
 }
 
 cancelButton.addEventListener('click', () => active?.abort());
-mirrored.addEventListener('change', runAnalysis);
-playingHand.addEventListener('change', runAnalysis);
+mirrored.addEventListener('change', () => runAnalysis('mirror_change'));
+playingHand.addEventListener('change', () => runAnalysis('hand_change'));
 
-async function runAnalysis() {
+async function runAnalysis(trigger) {
   if (!videoFile) return;
+  // A run replaced by a settings change or a new video counts as canceled.
+  if (run && !run.ended) {
+    run.ended = true;
+    track('analysis_cancel', runParams(run, {progress_pct: Math.round(progress.value), reason: 'replaced'}));
+  }
   active?.abort();
   const controller = new AbortController();
   active = controller;
+  const thisRun = run = {
+    id: crypto.randomUUID?.() ?? String(Math.random()).slice(2),
+    source: videoSource, trigger, size: sizeBucket(videoFile.size),
+    started: performance.now(), attempts: 0, retried: false, ended: false,
+  };
+  Promise.all([videoLength(), webgpuAvailable]).then(([length, webgpu]) => {
+    thisRun.length = length;
+    thisRun.webgpu = webgpu ? 'yes' : 'no';
+    track('analysis_start', runParams(thisRun));
+  });
   clearPanel();
   video.pause();
   video.currentTime = 0;
@@ -259,6 +317,7 @@ async function runAnalysis() {
       if (!update) return;
       if (samples !== update.samples) {
         // A compatibility-reader retry restarts tracking at frame zero.
+        if (++thisRun.attempts > 1) thisRun.retried = true;
         samples = update.samples;
         overlay.reset(update.poses, options.mirrored);
         countStrokes = createStrokeCounter(manifest.classes, detectOptions);
@@ -280,13 +339,32 @@ async function runAnalysis() {
     showResults(result);
     completedReport = {source: videoFile.name, leftHanded: options.leftHanded, mirrored: options.mirrored, ...result};
     downloadButton.disabled = false;
-    const first = displayedShots(result.events)[0];
+    const displayed = displayedShots(result.events);
+    const first = displayed[0];
     video.currentTime = first?.time ?? 0;
     renderScores(video.currentTime);
     status.textContent = 'Analysis complete.';
+    thisRun.ended = true;
+    track('analysis_complete', runParams(thisRun, {
+      processing_time_s: Math.round((performance.now() - thisRun.started) / 1000),
+      shots_found: displayed.length,
+      compatibility_reader: thisRun.retried ? 'yes' : 'no',
+    }));
   } catch (error) {
     if (active === controller) {
       clearPanel();
+      if (!thisRun.ended) {
+        thisRun.ended = true;
+        const elapsed = Math.round((performance.now() - thisRun.started) / 1000);
+        if (error.name === 'AbortError') {
+          track('analysis_cancel', runParams(thisRun, {progress_pct: Math.round(progress.value), elapsed_s: elapsed, reason: 'button'}));
+        } else {
+          track('analysis_error', runParams(thisRun, {
+            progress_pct: Math.round(progress.value), elapsed_s: elapsed,
+            error_message: String(error.message).slice(0, 100),
+          }));
+        }
+      }
       status.textContent = error.name === 'AbortError' ? 'Analysis canceled.' : error.message;
     }
   } finally {
