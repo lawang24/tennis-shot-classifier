@@ -2,6 +2,7 @@ import {createFeatureOverlay} from './feature-overlay.js';
 import manifest from '../../model/stroke_gru/browser-assets/manifest.json' with {type: 'json'};
 import {detectOptions, centerDelay} from '../pipeline/fused/config.js';
 import {createStrokeCounter, createPlaybackCounter, displayedShots, sampleAt} from './scores.js';
+import './feedback.js';
 
 const fileInput = document.querySelector('#file');
 const sampleButton = document.querySelector('#sample');

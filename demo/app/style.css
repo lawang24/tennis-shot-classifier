@@ -33,7 +33,8 @@ button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-v
 }
 .file-button { position: relative; flex: none; }
 .file-button input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: inherit; }
-.masthead { border-bottom: 1px solid var(--line); padding-block: 19px; }
+.masthead { display: flex; align-items: center; justify-content: space-between; gap: 16px; border-bottom: 1px solid var(--line); padding-block: 19px; }
+#open-feedback { min-height: 32px; }
 h1 { display: flex; align-items: center; gap: 10px; font-size: 17px; font-weight: 650; letter-spacing: -.035em; }
 .tennis-ball {
   position: relative;
@@ -167,6 +168,25 @@ main:has(#player[hidden]) .device-note { margin-top: -10px; }
 .about-gallery img { display: block; width: 100%; height: auto; border-radius: 6px; border: 1px solid var(--line); }
 .about-gallery figcaption { margin-top: 6px; font-size: 14px; opacity: .75; }
 .about-credits { margin-top: 18px; font-size: 13px; opacity: .7; }
+.feedback { width: min(520px, calc(100vw - 32px)); padding: 22px 24px 18px; border: 1px solid var(--line); border-radius: 8px; color: inherit; line-height: 1.5; box-shadow: 0 12px 40px rgb(0 0 0 / .18); }
+.feedback::backdrop { background: rgb(0 0 0 / .35); }
+.feedback-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+.feedback h2 { font-size: 19px; font-weight: 650; letter-spacing: -.02em; }
+#close-feedback { min-height: 32px; width: 32px; justify-content: center; padding: 0; border: 0; font-size: 22px; font-weight: 400; line-height: 1; color: var(--muted); }
+#feedback-form { display: grid; gap: 6px; margin-top: 14px; }
+#feedback-form label { font-size: 13px; font-weight: 600; }
+#feedback-form label:not(:first-child) { margin-top: 8px; }
+.optional { color: var(--muted); font-weight: 400; }
+#feedback-form textarea, #feedback-form input { width: 100%; padding: 8px 10px; border: 1px solid #bcbcbc; border-radius: 4px; background: white; color: inherit; font: inherit; }
+#feedback-form textarea { resize: vertical; }
+#feedback-form textarea:focus-visible { outline: 2px solid #222; outline-offset: 1px; }
+.feedback-trap { position: absolute; left: -9999px; }
+.feedback-actions { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
+.feedback-actions button { color: white; background: #1a1a1a; border-color: #1a1a1a; }
+.feedback-actions button:hover { background: #333; }
+#feedback-status { font-size: 13px; color: var(--muted); }
+#feedback-status.error { color: #b3261e; }
+.feedback-fine-print { font-size: 12px; color: var(--muted); }
 @media (max-width: 44rem) {
   .monitor { flex-direction: column; }
   #results { flex: auto; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: .85rem 1rem; }

@@ -22,6 +22,7 @@
   <body>
     <header class="masthead">
       <h1><span class="tennis-ball" aria-hidden="true"></span>Tennis Shot Classifier</h1>
+      <button id="open-feedback" type="button" aria-haspopup="dialog" aria-controls="feedback-dialog">Feedback</button>
     </header>
     <main>
       <section class="controls" aria-label="Video analysis">
@@ -113,6 +114,26 @@
         <p class="about-credits">Frames from <a href="https://www.youtube.com/watch?v=5gj4iLvsQOo">Alcaraz vs. Fonseca</a> (Tennis TV) and <a href="https://commons.wikimedia.org/wiki/File:2024_US_Open._Grigor_Dimitrov_vs._Frances_Tiafoe.webm">Tiafoe vs. Dimitrov</a> (Oleg Yunakov, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>, cropped with tracking overlay).</p>
       </article>
     </main>
+    <dialog id="feedback-dialog" class="feedback" aria-labelledby="feedback-title">
+      <div class="feedback-head">
+        <h2 id="feedback-title">Feedback</h2>
+        <button id="close-feedback" type="button" aria-label="Close">×</button>
+      </div>
+      <p>Missed a shot, hit a bug, or have an idea? Let us know.</p>
+      <form id="feedback-form" action="https://formspree.io/f/xyejeyeq" method="POST">
+        <label for="feedback-message">Message</label>
+        <textarea id="feedback-message" name="message" rows="5" required maxlength="5000"></textarea>
+        <label for="feedback-email">Email <span class="optional">(optional, if you'd like a reply)</span></label>
+        <input id="feedback-email" type="email" name="email" autocomplete="email">
+        <input type="hidden" name="_subject" value="Tennis Shot Classifier feedback">
+        <input class="feedback-trap" type="text" name="_gotcha" tabindex="-1" autocomplete="off" aria-hidden="true">
+        <div class="feedback-actions">
+          <button type="submit">Send feedback</button>
+          <span id="feedback-status" role="status"></span>
+        </div>
+        <p class="feedback-fine-print">Sends your message, your browser version and the number of shots detected. Never your video. I may ask you to send the video / details for bug reproduction.</p>
+      </form>
+    </dialog>
     <script type="module" src="./app/main.js"></script>
   </body>
 </html>
