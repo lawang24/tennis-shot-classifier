@@ -76,6 +76,7 @@ function videoLength() {
   });
 }
 
+// Every event of a run carries the same parameters, so events can be compared by length or source.
 function runParams(run, extra = {}) {
   const {id, source, trigger, length, size, webgpu} = run;
   return {
@@ -232,7 +233,7 @@ function showResults(result) {
 downloadButton.addEventListener('click', () => {
   const report = completedReport ?? liveReport?.();
   if (!report) return;
-  track('report_download', {...(run ? {run_id: run.id} : {}), partial: report.partial ? 'yes' : 'no'});
+  track('report_download', {run_id: run?.id, partial: report.partial ? 'yes' : 'no'});
   const json = JSON.stringify(report, (_, value) =>
     ArrayBuffer.isView(value) ? Array.from(value) : value);
   const href = URL.createObjectURL(new Blob([json], {type: 'application/json'}));
@@ -305,7 +306,7 @@ async function runAnalysis(trigger) {
   const thisRun = run = {
     id: crypto.randomUUID?.() ?? String(Math.random()).slice(2),
     source: videoSource, trigger, size: sizeBucket(videoFile.size),
-    started: performance.now(), attempts: 0, retried: false, ended: false,
+    started: performance.now(), attempts: 0, ended: false,
   };
   Promise.all([videoLength(), webgpuAvailable]).then(([length, webgpu]) => {
     thisRun.length = length;
@@ -348,7 +349,7 @@ async function runAnalysis(trigger) {
       downloadButton.disabled = !update.samples.length;
       if (samples !== update.samples) {
         // A compatibility-reader retry restarts tracking at frame zero.
-        if (++thisRun.attempts > 1) thisRun.retried = true;
+        thisRun.attempts++;
         samples = update.samples;
         overlay.reset(update.poses, options.mirrored);
         countStrokes = createStrokeCounter(manifest.classes, detectOptions);
@@ -389,7 +390,7 @@ async function runAnalysis(trigger) {
     track('analysis_complete', runParams(thisRun, {
       processing_time_s: Math.round((performance.now() - thisRun.started) / 1000),
       shots_found: displayed.length,
-      compatibility_reader: thisRun.retried ? 'yes' : 'no',
+      compatibility_reader: thisRun.attempts > 1 ? 'yes' : 'no',
     }));
   } catch (error) {
     if (active === controller) {
@@ -404,15 +405,12 @@ async function runAnalysis(trigger) {
       } else clearPanel();
       if (!thisRun.ended) {
         thisRun.ended = true;
-        const elapsed = Math.round((performance.now() - thisRun.started) / 1000);
-        if (error.name === 'AbortError') {
-          track('analysis_cancel', runParams(thisRun, {progress_pct: Math.round(progress.value), elapsed_s: elapsed, reason: 'button'}));
-        } else {
-          track('analysis_error', runParams(thisRun, {
-            progress_pct: Math.round(progress.value), elapsed_s: elapsed,
-            error_message: String(error.message).slice(0, 100),
-          }));
-        }
+        const extra = {
+          progress_pct: Math.round(progress.value),
+          elapsed_s: Math.round((performance.now() - thisRun.started) / 1000),
+        };
+        if (error.name === 'AbortError') track('analysis_cancel', runParams(thisRun, {...extra, reason: 'button'}));
+        else track('analysis_error', runParams(thisRun, {...extra, error_message: String(error.message).slice(0, 100)}));
       }
       const stopped = error.name === 'AbortError' ? 'Analysis canceled' : error.message.replace(/\.$/, '');
       status.textContent = partial
