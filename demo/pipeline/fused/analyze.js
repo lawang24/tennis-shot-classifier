@@ -4,10 +4,14 @@ import {waitForMedia} from '../media.js';
 import {nativeFrames, sourceDuration, VideoReadError} from './source.js';
 import {detectOptions} from './config.js';
 
-// One spare worker loads OpenCV and the ONNX sessions before a video is chosen.
-// Each worker runs a single analysis, so every run starts from fresh tracker state.
+// One spare pair of workers loads OpenCV and the ONNX sessions before a video is chosen.
+// Each pair runs a single analysis, so every run starts from fresh tracker state.
+// The tracker worker runs the models; the reader worker converts decoded frames meanwhile.
 let spare,
   running = 0;
+// Frames read ahead of the tracker. More than one GridTrackNet group (5 frames), so the next
+// group is ready when the tracker finishes the current one.
+const READ_AHEAD = 8;
 
 function runtimeBase(assetBase) {
   return new URL('runtime/stroke-gru/', new URL(assetBase, location.href)).href;
@@ -16,20 +20,53 @@ function runtimeBase(assetBase) {
 export function prepareRuntime(assetBase) {
   if (spare || running) return;
   const base = runtimeBase(assetBase);
-  const worker = new Worker(base + 'worker.js');
-  const prepared = {base, worker, failed: false};
-  // A script error fires before a run attaches its handlers, so start that run on a new worker.
-  worker.addEventListener('error', () => { prepared.failed = true; }, {once: true});
+  const worker = new Worker(base + 'worker.js'),
+    reader = new Worker(base + 'worker.js');
+  const prepared = {base, worker, reader, failed: false};
+  // A script error fires before a run attaches its handlers, so start that run on new workers.
+  for (const w of [worker, reader]) w.addEventListener('error', () => { prepared.failed = true; }, {once: true});
   worker.postMessage({type: 'load', base});
+  reader.postMessage({type: 'load-reader', base});
   spare = prepared;
 }
 
-function takeWorker(base) {
+function takeWorkers(base) {
   const prepared = spare;
   spare = undefined;
-  if (prepared?.base === base && !prepared.failed) return prepared.worker;
+  if (prepared?.base === base && !prepared.failed) return prepared;
   prepared?.worker.terminate();
-  return new Worker(base + 'worker.js');
+  prepared?.reader.terminate();
+  return {worker: new Worker(base + 'worker.js'), reader: new Worker(base + 'worker.js')};
+}
+
+// Requests to the reader worker carry ids, so several frames can be in flight.
+// The reader uses addEventListener and leaves onmessage to the tracker protocol.
+function frameReader(reader, base, mirrored) {
+  const waiting = new Map();
+  let next = 0;
+  const fail = (error) => {
+    for (const {reject} of waiting.values()) reject(error);
+    waiting.clear();
+  };
+  reader.addEventListener('message', ({data}) => {
+    const request = waiting.get(data.id);
+    if (!request) return;
+    waiting.delete(data.id);
+    if (data.error) request.reject(new Error(data.error));
+    else request.resolve(data.packet);
+  });
+  reader.addEventListener('error', (e) => fail(new Error(e.message || 'Could not load the frame reader runtime.')));
+  return {
+    read({bitmap, repetitions, index}) {
+      const id = next++;
+      const packet = new Promise((resolve, reject) => waiting.set(id, {resolve, reject}));
+      // The error surfaces when the frame is awaited; until then it must not be reported as unhandled.
+      packet.catch(() => {});
+      reader.postMessage({type: 'read', id, base, mirrored, bitmap, repetitions, index}, [bitmap]);
+      return packet;
+    },
+    fail,
+  };
 }
 
 export async function analyzeVideo(url, options, signal, progress) {
@@ -44,7 +81,8 @@ export async function analyzeVideo(url, options, signal, progress) {
 
 async function analyzeAttempt(url, options, signal, progress, useWebCodecs) {
   const base = runtimeBase(options.assetBase);
-  const worker = takeWorker(base);
+  const {worker, reader} = takeWorkers(base);
+  const frames = frameReader(reader, base, options.mirrored);
   running++;
   const samples = [],
     poses = [];
@@ -55,7 +93,10 @@ async function analyzeAttempt(url, options, signal, progress, useWebCodecs) {
   let rejectPending;
   const abort = () => {
     worker.terminate();
-    rejectPending?.(new DOMException('Canceled', 'AbortError'));
+    reader.terminate();
+    const canceled = new DOMException('Canceled', 'AbortError');
+    frames.fail(canceled);
+    rejectPending?.(canceled);
   };
   signal.addEventListener('abort', abort, {once: true});
   function ask(message, transfer = []) {
@@ -100,13 +141,24 @@ async function analyzeAttempt(url, options, signal, progress, useWebCodecs) {
     duration = await sourceDuration(options.blob, video);
     await ask({type: 'init', base, mirrored: options.mirrored, leftHanded: options.leftHanded});
     progress('Tracking the player, ball and racket…', 0, {samples, poses, time: 0, duration});
+    // Frames are tracked in order; the reader stays up to READ_AHEAD frames ahead.
+    const queue = [];
+    const trackNext = async () => {
+      const packet = await queue.shift();
+      const transfer = [packet.plane.buffer];
+      if (packet.rgba) transfer.push(packet.rgba.buffer, packet.small.buffer, packet.gray.buffer);
+      collect(await ask({type: 'frame', ...packet}, transfer));
+    };
     let emitted = 0;
     for await (const frame of nativeFrames(options.blob, video, duration, signal, useWebCodecs)) {
-      // Copy the frame for the on-page preview before the bitmap is transferred to the worker.
+      signal.throwIfAborted();
+      // Copy the frame for the on-page preview before the bitmap is transferred to the reader.
       if (frame.repetitions > 0) options.preview?.(frame.bitmap, emitted / 30);
       emitted += frame.repetitions;
-      collect(await ask({type: 'frame', ...frame}, [frame.bitmap]));
+      queue.push(frames.read(frame));
+      if (queue.length > READ_AHEAD) await trackNext();
     }
+    while (queue.length) await trackNext();
     collect(await ask({type: 'finish'}));
     return {
       model: manifest.model,
@@ -120,6 +172,8 @@ async function analyzeAttempt(url, options, signal, progress, useWebCodecs) {
     };
   } finally {
     worker.terminate();
+    reader.terminate();
+    frames.fail(new DOMException('The analysis ended', 'AbortError'));
     running--;
     signal.removeEventListener('abort', abort);
     video.removeAttribute('src');
