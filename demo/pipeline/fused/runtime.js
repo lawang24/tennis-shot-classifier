@@ -34,3 +34,12 @@ export async function infer(runtime, name, values, shape) {
 export function disposeOutputs(outputs) {
   for (const tensor of Object.values(outputs)) tensor.dispose();
 }
+
+// The frame reader worker needs only OpenCV. The module is a thenable, so it is wrapped:
+// a promise resolved with it would wait on it again.
+export async function loadOpenCV(base) {
+  importScripts(base + 'opencv.js');
+  const cv = self.cv;
+  if (!cv.Mat) await new Promise((resolve) => cv.then(() => resolve()));
+  return {cv};
+}

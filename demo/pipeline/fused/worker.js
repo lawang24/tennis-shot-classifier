@@ -1,4 +1,4 @@
-import {loadRuntime, infer, disposeOutputs} from './runtime.js';
+import {loadOpenCV, loadRuntime, infer, disposeOutputs} from './runtime.js';
 import {GRID_FRAMES, gridInput, nearPlayer, trackBallGroup, WIDTH, HEIGHT} from './vision.js';
 import {trackRacket} from './racket.js';
 import {fillRacketGap} from './flow.js';
@@ -6,7 +6,7 @@ import {fps, frames, packWindow, reflectPlayingHand} from './window.js';
 
 let runtime,
   loading,
-  mirror,
+  reader,
   leftHanded,
   canvas,
   ctx,
@@ -40,25 +40,59 @@ async function emit(row, results) {
   }
 }
 
-async function step({bitmap, repetitions, index}) {
-  const {cv} = runtime;
+// The frame reader worker converts each decoded frame while this worker waits for its models.
+// It returns the 1920x1080 RGBA frame, the GridTrackNet planes and the 960x540 grayscale image.
+function read(cv, {bitmap, repetitions, index, mirrored}) {
   canvas ??= new OffscreenCanvas(bitmap.width, bitmap.height);
   ctx ??= canvas.getContext('2d', {willReadFrequently: true});
-  ctx.setTransform(mirror ? -1 : 1, 0, 0, 1, mirror ? canvas.width : 0, 0);
+  ctx.setTransform(mirrored ? -1 : 1, 0, 0, 1, mirrored ? canvas.width : 0, 0);
   ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
   const native = cv.matFromImageData(ctx.getImageData(0, 0, canvas.width, canvas.height));
   const frame = new cv.Mat();
   try {
     cv.resize(native, frame, new cv.Size(WIDTH, HEIGHT), 0, 0, cv.INTER_LINEAR);
-    if (index % GRID_FRAMES === 0) {
-      if (group.planes.length) throw Error('Native frames arrived out of order');
-      group.start = index;
-    } else if (index !== group.start + group.planes.length) throw Error('Native frames arrived out of order');
-    group.planes.push(gridInput(cv, frame));
-    if (repetitions) group.samples.push({frame: frame.clone(), repetitions, offset: index - group.start});
+    const packet = {index, repetitions, plane: gridInput(cv, frame), rgba: null, gray: null};
+    if (repetitions) {
+      packet.rgba = frame.data.slice();
+      const small = new cv.Mat(),
+        gray = new cv.Mat();
+      try {
+        cv.resize(frame, small, new cv.Size(960, 540), 0, 0, cv.INTER_LINEAR);
+        cv.cvtColor(small, gray, cv.COLOR_RGBA2GRAY);
+        packet.gray = gray.data.slice();
+      } finally {
+        small.delete();
+        gray.delete();
+      }
+    }
+    return packet;
   } finally {
     native.delete();
     frame.delete();
+  }
+}
+
+function matFrom(cv, rows, cols, type, bytes) {
+  const mat = new cv.Mat(rows, cols, type);
+  mat.data.set(bytes);
+  return mat;
+}
+
+async function step({plane, rgba, gray, repetitions, index}) {
+  const {cv} = runtime;
+  if (index % GRID_FRAMES === 0) {
+    if (group.planes.length) throw Error('Native frames arrived out of order');
+    group.start = index;
+  } else if (index !== group.start + group.planes.length) throw Error('Native frames arrived out of order');
+  group.planes.push(plane);
+  if (repetitions) {
+    const frame = matFrom(cv, HEIGHT, WIDTH, cv.CV_8UC4, rgba);
+    try {
+      group.samples.push({frame, gray: matFrom(cv, 540, 960, cv.CV_8UC1, gray), repetitions, offset: index - group.start});
+    } catch (error) {
+      frame.delete();
+      throw error;
+    }
   }
   const results = [];
   if (group.planes.length === GRID_FRAMES) await trackGroup(results);
@@ -76,23 +110,21 @@ async function trackGroup(results) {
     const balls = await trackBallGroup(runtime, planes);
     for (const sample of samples) await track(sample, balls[sample.offset], results);
   } finally {
-    for (const sample of samples) sample.frame.delete();
+    for (const sample of samples) {
+      sample.frame.delete();
+      sample.gray?.delete();
+    }
   }
 }
 
-async function track({frame, repetitions}, ball, results) {
+async function track(sample, ball, results) {
   const {cv} = runtime;
+  const {frame, gray, repetitions} = sample;
   const pose = await nearPlayer(runtime, frame, previousCenter);
   previousCenter = pose?.center;
   const racket = await trackRacket(runtime, frame, pose);
-  const small = new cv.Mat(),
-    gray = new cv.Mat();
-  try {
-    cv.resize(frame, small, new cv.Size(960, 540), 0, 0, cv.INTER_LINEAR);
-    cv.cvtColor(small, gray, cv.COLOR_RGBA2GRAY);
-  } finally {
-    small.delete();
-  }
+  // The pending row owns the grayscale image from here on.
+  sample.gray = null;
   pending.push({joints: pose?.joints ?? null, ball, racket, gray, repetitions});
   fillRacketGap(cv, pending);
   if (pending.length === 10) await emit(pending.shift(), results);
@@ -104,7 +136,32 @@ function load(base) {
   return loading;
 }
 
+// A frame reader worker answers each 'read' with its id; requests are handled in order.
+function loadReader(base) {
+  reader ??= loadOpenCV(base);
+  return reader;
+}
+
+async function readFrame(data) {
+  try {
+    const {cv} = await loadReader(data.base);
+    const packet = read(cv, data);
+    const transfer = [packet.plane.buffer];
+    if (packet.rgba) transfer.push(packet.rgba.buffer, packet.gray.buffer);
+    self.postMessage({id: data.id, packet}, transfer);
+  } catch (error) {
+    self.postMessage({id: data.id, error: String(error?.message || error)});
+  } finally {
+    data.bitmap.close();
+  }
+}
+
 self.onmessage = async ({data}) => {
+  if (data.type === 'read') return readFrame(data);
+  if (data.type === 'load-reader') {
+    loadReader(data.base).catch(() => {});
+    return;
+  }
   if (data.type === 'load') {
     // Errors are reported to the run that sends 'init'.
     load(data.base).catch(() => {});
@@ -114,14 +171,9 @@ self.onmessage = async ({data}) => {
     let results = [];
     if (data.type === 'init') {
       runtime = await load(data.base);
-      mirror = data.mirrored;
       leftHanded = data.leftHanded;
     } else if (data.type === 'frame') {
-      try {
-        results = await step(data);
-      } finally {
-        data.bitmap.close();
-      }
+      results = await step(data);
     } else if (data.type === 'finish') {
       await trackGroup(results);
       while (pending.length) await emit(pending.shift(), results);
