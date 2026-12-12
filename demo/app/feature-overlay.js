@@ -9,8 +9,10 @@ export function createFeatureOverlay(video, canvas, button, key) {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
   }
 
-  function draw(time) {
-    if (canvas.hidden || video.seeking || video.readyState < 2) return;
+  // `frameShown` means the analysis preview is drawing the frame, not the video.
+  function draw(time, frameShown = false) {
+    if (canvas.hidden || !video.videoWidth) return;
+    if (!frameShown && (video.seeking || video.readyState < 2)) return;
     const scale = Math.min(1, 800 / Math.max(video.videoWidth, video.videoHeight));
     const w = Math.round(video.videoWidth * scale), h = Math.round(video.videoHeight * scale);
     if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
