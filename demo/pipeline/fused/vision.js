@@ -20,10 +20,9 @@ export function withMats(fn) {
 // x / 255 for every byte, rounded to float32 exactly as the division stored in a Float32Array.
 const UNIT = Float32Array.from({length: 256}, (_, i) => i / 255);
 
-// Writes into out at offset when given, otherwise into a new array.
-export function planar(rgba, bgr = false, out = null, offset = 0) {
+export function planar(rgba, bgr = false) {
   const n = rgba.length / 4,
-    data = out ? out.subarray(offset, offset + n * 3) : new Float32Array(n * 3);
+    data = new Float32Array(n * 3);
   const r = bgr ? 2 : 0,
     b = bgr ? 0 : 2;
   for (let i = 0, j = 0; i < n; i++, j += 4) {
@@ -134,13 +133,19 @@ const GRID_W = 768,
 const gridPlane = 3 * GRID_W * GRID_H,
   gridBuffer = new Float32Array(GRID_FRAMES * gridPlane);
 
-// Writes the planes of the slot-th frame of the current group into the shared ball input.
-export function gridInput(cv, frame, slot) {
-  withMats((keep) => {
+// Returns the BGR planes of one native frame. The frame reader worker computes them and the
+// tracker copies them into the shared ball input with setGridSlot.
+export function gridInput(cv, frame) {
+  return withMats((keep) => {
     const small = keep(new cv.Mat());
     cv.resize(frame, small, new cv.Size(GRID_W, GRID_H), 0, 0, cv.INTER_LINEAR);
-    planar(small.data, true, gridBuffer, slot * gridPlane);
+    return planar(small.data, true);
   });
+}
+
+// Places the slot-th frame's planes of the current group into the shared ball input.
+export function setGridSlot(planes, slot) {
+  gridBuffer.set(planes, slot * gridPlane);
 }
 
 // One position per frame: the first highest-confidence cell at or above 0.5, scaled to 1920x1080.
