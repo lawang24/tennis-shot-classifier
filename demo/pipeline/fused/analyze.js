@@ -100,7 +100,11 @@ async function analyzeAttempt(url, options, signal, progress, useWebCodecs) {
     duration = await sourceDuration(options.blob, video);
     await ask({type: 'init', base, mirrored: options.mirrored, leftHanded: options.leftHanded});
     progress('Tracking the player, ball and racket…', 0, {samples, poses, time: 0, duration});
+    let emitted = 0;
     for await (const frame of nativeFrames(options.blob, video, duration, signal, useWebCodecs)) {
+      // Copy the frame for the on-page preview before the bitmap is transferred to the worker.
+      if (frame.repetitions > 0) options.preview?.(frame.bitmap, emitted / 30);
+      emitted += frame.repetitions;
       collect(await ask({type: 'frame', ...frame}, [frame.bitmap]));
     }
     collect(await ask({type: 'finish'}));
