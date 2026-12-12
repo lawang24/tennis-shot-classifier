@@ -13,7 +13,8 @@ let runtime,
   previousCenter,
   outputIndex = 0;
 // GridTrackNet groups tile the native frames from index 0. Samples wait for their group.
-const group = {planes: [], samples: []},
+// gridInput writes each native frame's planes into the shared ball input in place.
+const group = {count: 0, samples: []},
   pending = [],
   window = [];
 
@@ -46,34 +47,45 @@ async function step({bitmap, repetitions, index}) {
   ctx ??= canvas.getContext('2d', {willReadFrequently: true});
   ctx.setTransform(mirror ? -1 : 1, 0, 0, 1, mirror ? canvas.width : 0, 0);
   ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-  const native = cv.matFromImageData(ctx.getImageData(0, 0, canvas.width, canvas.height));
-  const frame = new cv.Mat();
+  let native = cv.matFromImageData(ctx.getImageData(0, 0, canvas.width, canvas.height)),
+    frame = null;
   try {
-    cv.resize(native, frame, new cv.Size(WIDTH, HEIGHT), 0, 0, cv.INTER_LINEAR);
+    // A same-size resize is a plain copy, so a 1920x1080 source is used as is.
+    if (native.cols === WIDTH && native.rows === HEIGHT) {
+      frame = native;
+      native = null;
+    } else {
+      frame = new cv.Mat();
+      cv.resize(native, frame, new cv.Size(WIDTH, HEIGHT), 0, 0, cv.INTER_LINEAR);
+    }
     if (index % GRID_FRAMES === 0) {
-      if (group.planes.length) throw Error('Native frames arrived out of order');
+      if (group.count) throw Error('Native frames arrived out of order');
       group.start = index;
-    } else if (index !== group.start + group.planes.length) throw Error('Native frames arrived out of order');
-    group.planes.push(gridInput(cv, frame));
-    if (repetitions) group.samples.push({frame: frame.clone(), repetitions, offset: index - group.start});
+    } else if (index !== group.start + group.count) throw Error('Native frames arrived out of order');
+    gridInput(cv, frame, group.count);
+    group.count++;
+    if (repetitions) {
+      // The sample takes ownership of the frame; trackGroup deletes it.
+      group.samples.push({frame, repetitions, offset: index - group.start});
+      frame = null;
+    }
   } finally {
-    native.delete();
-    frame.delete();
+    native?.delete();
+    frame?.delete();
   }
   const results = [];
-  if (group.planes.length === GRID_FRAMES) await trackGroup(results);
+  if (group.count === GRID_FRAMES) await trackGroup(results);
   return results;
 }
 
 // Past the end of the video the last group repeats its final frame.
 async function trackGroup(results) {
-  const {planes, samples} = group;
-  if (!planes.length) return;
-  group.planes = [];
+  const {count, samples} = group;
+  if (!count) return;
+  group.count = 0;
   group.samples = [];
   try {
-    while (planes.length < GRID_FRAMES) planes.push(planes.at(-1));
-    const balls = await trackBallGroup(runtime, planes);
+    const balls = await trackBallGroup(runtime, count);
     for (const sample of samples) await track(sample, balls[sample.offset], results);
   } finally {
     for (const sample of samples) sample.frame.delete();
@@ -82,13 +94,15 @@ async function trackGroup(results) {
 
 async function track({frame, repetitions}, ball, results) {
   const {cv} = runtime;
-  const pose = await nearPlayer(runtime, frame, previousCenter);
-  previousCenter = pose?.center;
-  const racket = await trackRacket(runtime, frame, pose);
-  const small = new cv.Mat(),
-    gray = new cv.Mat();
+  // Pose and the grayscale image share one 960x540 resize of the frame.
+  const small = new cv.Mat();
+  let pose, racket, gray;
   try {
     cv.resize(frame, small, new cv.Size(960, 540), 0, 0, cv.INTER_LINEAR);
+    pose = await nearPlayer(runtime, frame, previousCenter, small);
+    previousCenter = pose?.center;
+    racket = await trackRacket(runtime, frame, pose);
+    gray = new cv.Mat();
     cv.cvtColor(small, gray, cv.COLOR_RGBA2GRAY);
   } finally {
     small.delete();
