@@ -1,5 +1,5 @@
 import {loadOpenCV, loadRuntime, infer, disposeOutputs} from './runtime.js';
-import {GRID_FRAMES, gridInput, nearPlayer, trackBallGroup, WIDTH, HEIGHT} from './vision.js';
+import {GRID_FRAMES, gridInput, nearPlayer, setGridSlot, trackBallGroup, WIDTH, HEIGHT} from './vision.js';
 import {trackRacket} from './racket.js';
 import {fillRacketGap} from './flow.js';
 import {fps, frames, packWindow, reflectPlayingHand} from './window.js';
@@ -13,7 +13,8 @@ let runtime,
   previousCenter,
   outputIndex = 0;
 // GridTrackNet groups tile the native frames from index 0. Samples wait for their group.
-const group = {planes: [], samples: []},
+// setGridSlot copies each native frame's planes into the shared ball input.
+const group = {count: 0, samples: []},
   pending = [],
   window = [];
 
@@ -41,17 +42,25 @@ async function emit(row, results) {
 }
 
 // The frame reader worker converts each decoded frame while this worker waits for its models.
-// It returns the 1920x1080 RGBA frame, the GridTrackNet planes and the 960x540 grayscale image.
+// It returns the GridTrackNet planes and, for sampled frames, the 1920x1080 RGBA frame, its
+// 960x540 INTER_LINEAR resize (shared by pose and the grayscale image) and that grayscale image.
 function read(cv, {bitmap, repetitions, index, mirrored}) {
   canvas ??= new OffscreenCanvas(bitmap.width, bitmap.height);
   ctx ??= canvas.getContext('2d', {willReadFrequently: true});
   ctx.setTransform(mirrored ? -1 : 1, 0, 0, 1, mirrored ? canvas.width : 0, 0);
   ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-  const native = cv.matFromImageData(ctx.getImageData(0, 0, canvas.width, canvas.height));
-  const frame = new cv.Mat();
+  let native = cv.matFromImageData(ctx.getImageData(0, 0, canvas.width, canvas.height)),
+    frame = null;
   try {
-    cv.resize(native, frame, new cv.Size(WIDTH, HEIGHT), 0, 0, cv.INTER_LINEAR);
-    const packet = {index, repetitions, plane: gridInput(cv, frame), rgba: null, gray: null};
+    // A same-size resize is a plain copy, so a 1920x1080 source is used as is.
+    if (native.cols === WIDTH && native.rows === HEIGHT) {
+      frame = native;
+      native = null;
+    } else {
+      frame = new cv.Mat();
+      cv.resize(native, frame, new cv.Size(WIDTH, HEIGHT), 0, 0, cv.INTER_LINEAR);
+    }
+    const packet = {index, repetitions, plane: gridInput(cv, frame), rgba: null, small: null, gray: null};
     if (repetitions) {
       packet.rgba = frame.data.slice();
       const small = new cv.Mat(),
@@ -59,6 +68,7 @@ function read(cv, {bitmap, repetitions, index, mirrored}) {
       try {
         cv.resize(frame, small, new cv.Size(960, 540), 0, 0, cv.INTER_LINEAR);
         cv.cvtColor(small, gray, cv.COLOR_RGBA2GRAY);
+        packet.small = small.data.slice();
         packet.gray = gray.data.slice();
       } finally {
         small.delete();
@@ -67,8 +77,8 @@ function read(cv, {bitmap, repetitions, index, mirrored}) {
     }
     return packet;
   } finally {
-    native.delete();
-    frame.delete();
+    native?.delete();
+    frame?.delete();
   }
 }
 
@@ -78,49 +88,56 @@ function matFrom(cv, rows, cols, type, bytes) {
   return mat;
 }
 
-async function step({plane, rgba, gray, repetitions, index}) {
+async function step({plane, rgba, small, gray, repetitions, index}) {
   const {cv} = runtime;
   if (index % GRID_FRAMES === 0) {
-    if (group.planes.length) throw Error('Native frames arrived out of order');
+    if (group.count) throw Error('Native frames arrived out of order');
     group.start = index;
-  } else if (index !== group.start + group.planes.length) throw Error('Native frames arrived out of order');
-  group.planes.push(plane);
+  } else if (index !== group.start + group.count) throw Error('Native frames arrived out of order');
+  setGridSlot(plane, group.count);
+  group.count++;
   if (repetitions) {
-    const frame = matFrom(cv, HEIGHT, WIDTH, cv.CV_8UC4, rgba);
+    // The sample owns these images; trackGroup deletes them.
+    const sample = {frame: null, small: null, gray: null, repetitions, offset: index - group.start};
     try {
-      group.samples.push({frame, gray: matFrom(cv, 540, 960, cv.CV_8UC1, gray), repetitions, offset: index - group.start});
+      sample.frame = matFrom(cv, HEIGHT, WIDTH, cv.CV_8UC4, rgba);
+      sample.small = matFrom(cv, 540, 960, cv.CV_8UC4, small);
+      sample.gray = matFrom(cv, 540, 960, cv.CV_8UC1, gray);
     } catch (error) {
-      frame.delete();
+      deleteSample(sample);
       throw error;
     }
+    group.samples.push(sample);
   }
   const results = [];
-  if (group.planes.length === GRID_FRAMES) await trackGroup(results);
+  if (group.count === GRID_FRAMES) await trackGroup(results);
   return results;
+}
+
+function deleteSample(sample) {
+  sample.frame?.delete();
+  sample.small?.delete();
+  sample.gray?.delete();
 }
 
 // Past the end of the video the last group repeats its final frame.
 async function trackGroup(results) {
-  const {planes, samples} = group;
-  if (!planes.length) return;
-  group.planes = [];
+  const {count, samples} = group;
+  if (!count) return;
+  group.count = 0;
   group.samples = [];
   try {
-    while (planes.length < GRID_FRAMES) planes.push(planes.at(-1));
-    const balls = await trackBallGroup(runtime, planes);
+    const balls = await trackBallGroup(runtime, count);
     for (const sample of samples) await track(sample, balls[sample.offset], results);
   } finally {
-    for (const sample of samples) {
-      sample.frame.delete();
-      sample.gray?.delete();
-    }
+    for (const sample of samples) deleteSample(sample);
   }
 }
 
 async function track(sample, ball, results) {
   const {cv} = runtime;
-  const {frame, gray, repetitions} = sample;
-  const pose = await nearPlayer(runtime, frame, previousCenter);
+  const {frame, small, gray, repetitions} = sample;
+  const pose = await nearPlayer(runtime, frame, previousCenter, small);
   previousCenter = pose?.center;
   const racket = await trackRacket(runtime, frame, pose);
   // The pending row owns the grayscale image from here on.
@@ -147,7 +164,7 @@ async function readFrame(data) {
     const {cv} = await loadReader(data.base);
     const packet = read(cv, data);
     const transfer = [packet.plane.buffer];
-    if (packet.rgba) transfer.push(packet.rgba.buffer, packet.gray.buffer);
+    if (packet.rgba) transfer.push(packet.rgba.buffer, packet.small.buffer, packet.gray.buffer);
     self.postMessage({id: data.id, packet}, transfer);
   } catch (error) {
     self.postMessage({id: data.id, error: String(error?.message || error)});

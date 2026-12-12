@@ -146,11 +146,15 @@ async function analyzeAttempt(url, options, signal, progress, useWebCodecs) {
     const trackNext = async () => {
       const packet = await queue.shift();
       const transfer = [packet.plane.buffer];
-      if (packet.rgba) transfer.push(packet.rgba.buffer, packet.gray.buffer);
+      if (packet.rgba) transfer.push(packet.rgba.buffer, packet.small.buffer, packet.gray.buffer);
       collect(await ask({type: 'frame', ...packet}, transfer));
     };
+    let emitted = 0;
     for await (const frame of nativeFrames(options.blob, video, duration, signal, useWebCodecs)) {
       signal.throwIfAborted();
+      // Copy the frame for the on-page preview before the bitmap is transferred to the reader.
+      if (frame.repetitions > 0) options.preview?.(frame.bitmap, emitted / 30);
+      emitted += frame.repetitions;
       queue.push(frames.read(frame));
       if (queue.length > READ_AHEAD) await trackNext();
     }

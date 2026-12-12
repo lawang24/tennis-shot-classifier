@@ -1,4 +1,5 @@
 import {createFeatureOverlay} from './feature-overlay.js';
+import {createAnalysisPreview} from './analysis-preview.js';
 import manifest from '../../model/stroke_gru/browser-assets/manifest.json' with {type: 'json'};
 import {detectOptions, centerDelay} from '../pipeline/fused/config.js';
 import {detectEvents} from '../events/events.js';
@@ -16,6 +17,7 @@ const video = document.querySelector('#video');
 const player = document.querySelector('#player');
 const overlay = createFeatureOverlay(video, document.querySelector('#features'),
   document.querySelector('#toggle-features'), document.querySelector('#feature-key'));
+const preview = createAnalysisPreview(document.querySelector('#analysis-frame'));
 const mirrored = document.querySelector('#mirrored');
 const playingHand = document.querySelector('#playing-hand');
 const cancelButton = document.querySelector('#cancel');
@@ -153,6 +155,7 @@ function clearPanel() {
   completedReport = liveReport = undefined;
   downloadButton.disabled = true;
   overlay.reset();
+  preview.reset();
   results.hidden = shotLog.hidden = true;
   shotLog.open = false;
   playbackCounts = undefined;
@@ -169,25 +172,28 @@ function clearPanel() {
   video.controls = true;
 }
 
-function renderFrame(time) {
+function renderFrame(time, frameShown = false) {
   if (!results.hidden) {
     playhead.textContent = clockTime(time);
     if (playbackCounts) renderCounts(playbackCounts(time));
     renderScores(time);
   }
-  overlay.draw(time);
+  overlay.draw(time, frameShown);
 }
 
-video.addEventListener('loadeddata', () => renderFrame(video.currentTime));
-video.addEventListener('seeked', () => renderFrame(video.currentTime));
+// While an analysis is followed, the progress callback drives the panel and the preview canvas.
+const previewing = () => active && following;
+const renderVideoFrame = () => { if (!previewing()) renderFrame(video.currentTime); };
+video.addEventListener('loadeddata', renderVideoFrame);
+video.addEventListener('seeked', renderVideoFrame);
 video.addEventListener('timeupdate', () => {
-  if (!video.seeking && (video.paused || !video.requestVideoFrameCallback)) renderFrame(video.currentTime);
+  if (!video.seeking && (video.paused || !video.requestVideoFrameCallback)) renderVideoFrame();
 });
 
 // During playback the displayed frame provides finer timing than timeupdate.
 if (video.requestVideoFrameCallback) {
   const paint = (_, frame) => {
-    if (!video.paused && !video.seeking) renderFrame(frame.mediaTime);
+    if (!previewing() && !video.paused && !video.seeking) renderFrame(frame.mediaTime);
     video.requestVideoFrameCallback(paint);
   };
   video.requestVideoFrameCallback(paint);
@@ -212,8 +218,10 @@ function renderShotList(events) {
       if (active) {
         following = false;
         video.controls = true;
+        preview.reset();
       }
       video.currentTime = event.time;
+      renderFrame(video.currentTime);
     });
     row.append(jump);
     shots.append(row);
@@ -334,6 +342,7 @@ async function runAnalysis(trigger) {
     assetBase: import.meta.env.BASE_URL,
     mirrored: mirrored.checked,
     leftHanded: playingHand.value === 'left',
+    preview: (bitmap, time) => { if (active === controller) preview.capture(bitmap, time); },
   };
   try {
     const {analyzeVideo} = await analysis;
@@ -352,6 +361,7 @@ async function runAnalysis(trigger) {
         thisRun.attempts++;
         samples = update.samples;
         overlay.reset(update.poses, options.mirrored);
+        preview.reset();
         countStrokes = createStrokeCounter(manifest.classes, detectOptions);
         lastSample = undefined;
         lastPreview = lastList = -Infinity;
@@ -361,19 +371,19 @@ async function runAnalysis(trigger) {
         shotLog.hidden = true;
         following = true;
         video.controls = false;
-        video.currentTime = 0;
         renderScores(0);
       }
       renderCounts(countStrokes(samples, update.duration));
+      // Show the window being scored, which is centered about a second behind the newest frame.
       const now = performance.now();
       if (now - lastList >= 500) {
         renderShotList(detectEvents(samples, update.duration, manifest.classes, detectOptions));
         lastList = now;
       }
-      if (following && !video.seeking && now - lastPreview >= 100) {
-        const center = Math.max(0, update.time - centerDelay);
-        if (Math.abs(video.currentTime - center) > 0.001) video.currentTime = center;
+      if (following && now - lastPreview >= 100) {
         lastPreview = now;
+        const center = Math.max(0, update.time - centerDelay);
+        renderFrame(center, preview.show(center));
       }
     });
     if (active !== controller) return;
@@ -384,7 +394,8 @@ async function runAnalysis(trigger) {
     const displayed = displayedShots(result.events);
     // Leave the video where it is if the user went to a shot during the analysis.
     if (following) video.currentTime = displayed[0]?.time ?? 0;
-    renderScores(video.currentTime);
+    // iOS Safari does not finish this seek until playback starts, so render without waiting for 'seeked'.
+    renderFrame(video.currentTime);
     status.textContent = 'Analysis complete.';
     thisRun.ended = true;
     track('analysis_complete', runParams(thisRun, {
@@ -420,6 +431,7 @@ async function runAnalysis(trigger) {
   } finally {
     if (active === controller) {
       active = liveReport = undefined;
+      preview.reset();
       video.controls = true;
       cancelButton.hidden = progress.hidden = keepOpen.hidden = true;
       releaseWakeLock();
