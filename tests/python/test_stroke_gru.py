@@ -36,18 +36,19 @@ class StrokeGRUTests(unittest.TestCase):
                         self.assertTrue((window == 1).all())
 
     def test_joints_only_skips_all_object_tracking(self):
-        from demo.pipeline.stroke_gru import FrameSample, observations
+        from tennis_shot_classifier._inference.video import FrameSample, observations
 
         trackers = Mock(spec=["fused", "track_pose"])
         trackers.fused = False
         trackers.track_pose.return_value = (None, None)
         samples = [FrameSample(0, object(), (), 2), FrameSample(1, object(), (), 1)]
         rows = list(observations(samples, trackers))
-        self.assertEqual(rows, [{"joints": None, "ball": None, "racket": None}] * 3)
+        self.assertEqual(rows, [
+            {"source_frame": index, "box": None, "joints": None, "ball": None, "racket": None} for index in (0, 0, 1)])
         self.assertEqual(trackers.track_pose.call_count, 2)
 
     def test_fused_tracks_native_triplets_and_reuses_repeated_observations(self):
-        from demo.pipeline.stroke_gru import observations, sampled_frames
+        from tennis_shot_classifier._inference.video import observations, sampled_frames
 
         def frame_index(image):
             return int(image[0, 0, 0])
@@ -67,9 +68,9 @@ class StrokeGRUTests(unittest.TestCase):
 
                 trackers.track_ball.side_effect = detect_ball
                 trackers.track_racket.return_value = None
-                with patch("demo.pipeline.stroke_gru.cv2.VideoCapture", return_value=capture), \
-                     patch("demo.pipeline.stroke_gru.RASTER", (1, 1)), \
-                     patch("demo.pipeline.stroke_gru.cv2.resize", side_effect=lambda image, size: image):
+                with patch("tennis_shot_classifier._inference.video.cv2.VideoCapture", return_value=capture), \
+                     patch("tennis_shot_classifier._inference.video.RASTER", (1, 1)), \
+                     patch("tennis_shot_classifier._inference.video.cv2.resize", side_effect=lambda image, size: image):
                     rows = list(observations(sampled_frames("video.mp4", fps, fps, 1, False, fused=True), trackers))
 
                 grid = [min(fps - 1, int(step * fps / 30 + .5)) for step in range(30)]
@@ -87,7 +88,7 @@ class StrokeGRUTests(unittest.TestCase):
                 capture.release.assert_called_once()
 
     def test_grid_tracks_five_frame_groups_from_frame_zero(self):
-        from demo.pipeline.stroke_gru import observations, sampled_frames
+        from tennis_shot_classifier._inference.video import observations, sampled_frames
 
         def frame_index(image):
             return int(image[0, 0, 0])
@@ -110,9 +111,9 @@ class StrokeGRUTests(unittest.TestCase):
 
                 trackers.track_ball_group.side_effect = detect_group
                 duration = frames / fps
-                with patch("demo.pipeline.stroke_gru.cv2.VideoCapture", return_value=capture), \
-                     patch("demo.pipeline.stroke_gru.RASTER", (1, 1)), \
-                     patch("demo.pipeline.stroke_gru.cv2.resize", side_effect=lambda image, size, **_: image):
+                with patch("tennis_shot_classifier._inference.video.cv2.VideoCapture", return_value=capture), \
+                     patch("tennis_shot_classifier._inference.video.RASTER", (1, 1)), \
+                     patch("tennis_shot_classifier._inference.video.cv2.resize", side_effect=lambda image, size, **_: image):
                     rows = list(observations(
                         sampled_frames("video.mp4", fps, frames, duration, False, fused=True, grid=True), trackers))
 

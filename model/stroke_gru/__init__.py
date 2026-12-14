@@ -1,8 +1,4 @@
 """Input dimensions and output class sets for the stroke GRU family."""
-import json
-from pathlib import Path
+from tennis_shot_classifier._inference import CHANNELS, FRAMES, JOINT_CHANNELS, SPEC, SPEC_PATH
 
-SPEC = json.loads(Path(__file__).with_name("spec.json").read_text())
-FRAMES = SPEC["frames"]
-JOINT_CHANNELS = len(SPEC["joints"]) * len(SPEC["joint_channels"])
-CHANNELS = JOINT_CHANNELS + len(SPEC["object_channels"])
+__all__ = ["CHANNELS", "FRAMES", "JOINT_CHANNELS", "SPEC", "SPEC_PATH"]

@@ -4,6 +4,8 @@ version = "0.1.0"
 description = "Classify tennis shots in local video."
 readme = "README.md"
 requires-python = ">=3.10"
+license = "MIT AND AGPL-3.0-only"
+license-files = ["LICENSE", "LICENSES/*.txt", "THIRD_PARTY_NOTICES.md"]
 dependencies = [
     "numpy>=1.26,<3",
     "opencv-python>=4.8",
@@ -12,18 +14,18 @@ dependencies = [
 ]
 
 [project.scripts]
-tennis-shot-classifier = "demo.cli:main"
-tennis-recognition = "demo.cli:main"
+tennis-shot-classifier = "tennis_shot_classifier.cli:main"
+tennis-recognition = "tennis_shot_classifier.cli:main"
 
 [build-system]
 requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools]
-packages = ["demo", "demo.events", "demo.features", "demo.pipeline", "model", "model.stroke_gru"]
+packages = ["tennis_shot_classifier", "tennis_shot_classifier._inference"]
 
 [tool.setuptools.package-data]
-"model.stroke_gru" = ["spec.json", "browser-assets/*.json", "browser-assets/*.onnx"]
+tennis_shot_classifier = ["py.typed", "_inference/spec.json", "assets/*.json", "assets/*.onnx"]
 
 [tool.uv]
 # onnxruntime stopped publishing Intel macOS wheels after 1.23.2 (Python 3.10–3.13).

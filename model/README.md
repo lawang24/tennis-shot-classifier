@@ -9,8 +9,8 @@ The Python CLI and the [browser demo](../demo/README.md) run the same released f
 Training, the Python CLI and the browser all use this pipeline. Training runs steps 1–3 around labeled moments; inference runs all five on a whole video.
 
 1. **Sample.** Read the video at 30 samples per second. Lower frame rates repeat frames.
-2. **Track.** YOLO26s pose finds the near player's 17 joints. GridTrackNet locates the ball from groups of five frames. YOLO26n segmentation finds the racket near the player, and optical flow fills short racket gaps. [Python trackers](../demo/pipeline/onnx_fused.py) · [Near-player and racket selection](../demo/features/stroke_gru.py)
-3. **Pack a window.** Sixty consecutive samples (two seconds) become a 60 × 75 array. Joint coordinates are centered on the hips and scaled by the visible torso length. [Window spec](stroke_gru/spec.json) · [Feature packer](../demo/features/gru_window.py)
+2. **Track.** YOLO26s pose finds the near player's 17 joints. GridTrackNet locates the ball from groups of five frames. YOLO26n segmentation finds the racket near the player, and optical flow fills short racket gaps. [Python trackers](../tennis_shot_classifier/_inference/onnx_models.py) · [Near-player and racket selection](../tennis_shot_classifier/_inference/features.py)
+3. **Pack a window.** Sixty consecutive samples (two seconds) become a 60 × 75 array. Joint coordinates are centered on the hips and scaled by the visible torso length. [Window spec](../tennis_shot_classifier/_inference/spec.json) · [Feature packer](../tennis_shot_classifier/_inference/window.py)
 
    | Channels | Values |
    | --- | --- |
@@ -60,7 +60,7 @@ The [performance page](PERFORMANCE.md) has every generation, errors by class, pr
 
 ### 6. Release
 
-The released files are in [`stroke_gru/browser-assets/`](stroke_gru/browser-assets/): `classifier.onnx`, `pose.onnx`, `grid.onnx` and `racket.onnx`, plus a [manifest](stroke_gru/browser-assets/manifest.json). The manifest records the checkpoint and dataset selection hashes, the class order, threshold and minimum gap, and the hashes of every tracker and ONNX file. `tennis-shot-classifier setup` and the browser's `npm run setup` both verify the files against it.
+The released files are in [`tennis_shot_classifier/assets/`](../tennis_shot_classifier/assets/): `classifier.onnx`, `pose.onnx`, `grid.onnx` and `racket.onnx`, plus a [manifest](../tennis_shot_classifier/assets/manifest.json). The manifest records the checkpoint and dataset selection hashes, the class order, threshold and minimum gap, and the hashes of every tracker and ONNX file. `tennis-shot-classifier setup` and the browser's `npm run setup` both verify the files against it.
 
 For the current release, `grid.onnx` was copied unchanged from the [GridTrackNet experiment](experiments/2026-12-06-gridtracknet-retrain.md). `classifier.onnx` is the December 3 graph with the December 6 weights written in by [`reweight_classifier.py`](stroke_gru/reweight_classifier.py), which needs no PyTorch; its docstring has the exact command. The pose and racket graphs came from [`export_browser.py`](stroke_gru/export_browser.py), run in the tracker environment with ONNX installed. That exporter still targets the December 3 release. It also rewrites `classifier.onnx` and `manifest.json` and writes an unused `ball.onnx`, so restore those from Git after running it.
 
@@ -73,9 +73,9 @@ uv run tennis-shot-classifier setup
 uv run tennis-shot-classifier predict match.mp4 > predictions.json
 ```
 
-`setup` verifies the bundled files. Use `setup --model-dir DIR` to install them elsewhere, then pass `--model-dir DIR` to `predict` or set `TENNIS_SHOT_CLASSIFIER_MODEL_DIR`. `predict` takes `--mirrored` for horizontally flipped footage and `--limit N` to analyze only the first N seconds. The Python CLI has no racket-hand option; the browser demo does. The older `tennis-recognition` command still works. [Python examples](../README.md#run-from-python)
+`setup` verifies the bundled files. Use `setup --model-dir DIR` to install them elsewhere, then pass `--model-dir DIR` to `predict` or set `TENNIS_SHOT_CLASSIFIER_MODEL_DIR`. `predict` takes `--mirrored` for horizontally flipped footage and `--limit N` to analyze only the first N seconds. `--save FILE` also writes the tracking and probabilities, which `Analysis.load` reads. The Python CLI has no racket-hand option; the browser demo does. The older `tennis-recognition` command still works. [Python API](../README.md#use-it-in-your-project)
 
-To run a research checkpoint, pass both `--checkpoint` and `--trackers`, and use the Python environment that has its PyTorch and YOLO tracker dependencies. Research checkpoints default to a 0.98 threshold and a 2.0 s gap. `--threshold` and `--min-gap` override the decoder settings for any model.
+To run a research checkpoint, use `python -m demo.cli predict` from a clone with both `--checkpoint` and `--trackers`, in the Python environment that has its PyTorch and YOLO tracker dependencies. Research checkpoints default to a 0.98 threshold and a 2.0 s gap. `--threshold` and `--min-gap` override the decoder settings for any model.
 
 | Field | Meaning |
 | --- | --- |
@@ -97,11 +97,11 @@ Python decodes video with OpenCV and runs the networks with ONNX Runtime on CPU,
 
 | Path | Contents |
 | --- | --- |
-| [`stroke_gru/`](stroke_gru/) | Window spec, classifier loader, released ONNX files and manifest, export tools |
+| [`stroke_gru/`](stroke_gru/) | Research checkpoint loader and export tools |
 | [`training/`](training/) | Dataset manifests and inventory, feature export, trainers, benchmark runners and scorers |
 | [`PERFORMANCE.md`](PERFORMANCE.md) | Accuracy, precision, recall and Python speed for each generation |
 | [`experiments/`](experiments/README.md) | The active candidate's or latest release's experiment note |
-| [`../demo/features/`](../demo/features/), [`../demo/pipeline/`](../demo/pipeline/), [`../demo/events/`](../demo/events/README.md) | Tracking, window packing, the Python video pipeline and event detection, shared by training and inference |
+| [`../tennis_shot_classifier/`](../tennis_shot_classifier/) | The installable package: public API, CLI, released ONNX files, and the tracking, window packing and event detection shared by training and inference |
 
 Further reading: [labeling workflow](../.agents/skills/label-tennis-strokes/SKILL.md) · [local data, selections and recovery](../.agents/skills/tennis-data-inventory/local-data.md) · [validating inference changes](../AGENTS.md#optimization-regression-instructions)
 

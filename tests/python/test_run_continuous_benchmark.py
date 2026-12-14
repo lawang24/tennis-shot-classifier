@@ -1,6 +1,6 @@
 import unittest
 
-from demo.pipeline.stroke_gru import FrameSample
+from tennis_shot_classifier._inference.video import FrameSample
 from model.training.run_continuous_benchmark import passage_samples
 
 

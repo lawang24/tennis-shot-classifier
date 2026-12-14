@@ -12,10 +12,10 @@ from time import perf_counter
 
 import cv2
 
-from demo.events.events import detect_events
-from demo.features.stroke_gru import FPS
-from demo.pipeline.stroke_gru import sampled_frames, score_video
-from model.stroke_gru.release import MANIFEST, verify_assets
+from tennis_shot_classifier._inference.events import detect_events
+from tennis_shot_classifier._inference.features import FPS
+from tennis_shot_classifier._inference.video import sampled_frames, score_video
+from tennis_shot_classifier._inference.release import MANIFEST, verify_assets
 from model.training.locked_benchmark import DATASETS_DIR, unverified_media, verify_media
 from model.training.holdout_isolation import continuous_suites
 from model.training.score_holdout_passages import DEFAULT_SUITE, load_passage_index, score_passages, suite_location
@@ -71,7 +71,7 @@ def run_passage(passage, context, classifier, trackers):
 
 def run(suite=DEFAULT_SUITE):
     import onnxruntime as ort
-    from demo.pipeline.onnx_fused import ReleasedClassifier, ReleasedTrackers
+    from tennis_shot_classifier._inference.onnx_models import ReleasedClassifier, ReleasedTrackers
 
     index = load_passage_index(suite)
     _, digest = suite_location(suite)

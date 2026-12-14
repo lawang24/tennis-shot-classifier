@@ -1,41 +1,31 @@
-"""Command-line access to the pinned model."""
-
+"""Run a research checkpoint on a video. The released model uses the `tennis-shot-classifier` command."""
 import argparse
 import json
 from pathlib import Path
 
-from demo.pipeline import recognize_video
-from model.stroke_gru.release import MANIFEST, verify_assets
+from demo.pipeline.stroke_gru import recognize_checkpoint
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description="Classify tennis shots in a video.")
+    parser = argparse.ArgumentParser(prog="python -m demo.cli", description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
-    setup = commands.add_parser("setup", help="Verify the bundled fused Stroke GRU and its trackers.")
-    setup.add_argument("--model-dir", type=Path, help="Install or verify the released ONNX files in this directory.")
     predict = commands.add_parser("predict", help="Print shot predictions as JSON.")
     predict.add_argument("video", type=Path)
-    predict.add_argument("--model-dir", type=Path, help="Directory containing a copy of the released ONNX files.")
+    predict.add_argument("--checkpoint", type=Path, required=True, help="Trained stroke GRU .pt checkpoint.")
+    predict.add_argument("--trackers", type=Path, required=True, help="Stroke GRU tracker code and weights directory.")
     predict.add_argument("--mirrored", action="store_true", help="The source video is horizontally mirrored.")
     predict.add_argument("--limit", type=float, help="Analyze only the first N seconds.")
-    predict.add_argument("--checkpoint", type=Path, help="Use a trained stroke GRU .pt checkpoint.")
-    predict.add_argument("--trackers", type=Path, help="Stroke GRU tracker code and weights directory.")
-    predict.add_argument("--threshold", type=float, help=f"Minimum stroke probability (release default {MANIFEST['threshold']}).")
-    predict.add_argument("--min-gap", type=float, help=f"Minimum seconds between events (release default {MANIFEST['minGap']}).")
+    predict.add_argument("--threshold", type=float, default=.98, help="Minimum stroke probability (default %(default)s).")
+    predict.add_argument("--min-gap", type=float, default=2.0, help="Minimum seconds between events (default %(default)s).")
     args = parser.parse_args(argv)
     try:
-        if args.command == "setup":
-            directory = verify_assets(args.model_dir, install_missing=True)
-            print(f"Verified {MANIFEST['model']} in {directory}")
-        else:
-            result = recognize_video(
-                args.video, model_dir=args.model_dir,
-                mirrored=args.mirrored, limit=args.limit, checkpoint=args.checkpoint, trackers=args.trackers,
-                threshold=args.threshold, min_gap=args.min_gap
-            )
-            print(json.dumps(result, indent=2))
-    except (ValueError, RuntimeError, OSError, ImportError) as exc:
+        result = recognize_checkpoint(args.video, args.checkpoint, args.trackers, mirrored=args.mirrored,
+                                      limit=args.limit, threshold=args.threshold, min_gap=args.min_gap)
+    except ModuleNotFoundError as exc:
+        parser.exit(1, f"{parser.prog}: Run research checkpoints in the tracker environment described in the README ({exc})\n")
+    except (ValueError, RuntimeError, OSError) as exc:
         parser.exit(1, f"{parser.prog}: {exc}\n")
+    print(json.dumps(result, indent=2))
 
 
 if __name__ == "__main__":

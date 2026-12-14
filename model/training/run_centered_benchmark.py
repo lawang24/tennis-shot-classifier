@@ -10,10 +10,10 @@ from time import perf_counter
 import cv2
 import numpy as np
 
-from demo.features.stroke_gru import FPS, RASTER
-from demo.pipeline.stroke_gru import GRID_FRAMES, GRID_SIZE, FrameSample, score_video
+from tennis_shot_classifier._inference.features import FPS, RASTER
+from tennis_shot_classifier._inference.video import GRID_FRAMES, GRID_SIZE, FrameSample, score_video
 from model.stroke_gru import FRAMES
-from model.stroke_gru.release import MANIFEST, verify_assets
+from tennis_shot_classifier._inference.release import MANIFEST, verify_assets
 from model.training.locked_benchmark import (
     BENCHMARK_SHA256, DATASETS_DIR, centered_windows, load_benchmark, score_centered,
     unverified_media, verify_media,
@@ -92,7 +92,7 @@ def run_source(source, rows, classifier, trackers):
 
 def run(only=None):
     import onnxruntime as ort
-    from demo.pipeline.onnx_fused import ReleasedClassifier, ReleasedTrackers
+    from tennis_shot_classifier._inference.onnx_models import ReleasedClassifier, ReleasedTrackers
 
     benchmark = load_benchmark()
     assets = verify_assets()

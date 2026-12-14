@@ -2,7 +2,7 @@ import unittest
 
 import numpy as np
 
-from demo.events.events import decode_scores, detect_events
+from tennis_shot_classifier._inference.events import decode_scores, detect_events
 
 
 class EventTests(unittest.TestCase):

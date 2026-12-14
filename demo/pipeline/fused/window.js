@@ -1,4 +1,4 @@
-import spec from '../../../model/stroke_gru/spec.json' with {type: 'json'};
+import spec from '../../../tennis_shot_classifier/_inference/spec.json' with {type: 'json'};
 
 export const {fps, frames} = spec;
 const channels = spec.joints.length * spec.joint_channels.length + spec.object_channels.length;

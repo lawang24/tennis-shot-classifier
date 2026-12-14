@@ -3,7 +3,7 @@ import test from 'node:test';
 import {createStrokeCounter, createPlaybackCounter, displayedShots, sampleAt} from '../../demo/app/scores.js';
 import {detectEvents} from '../../demo/events/events.js';
 import {detectOptions} from '../../demo/pipeline/fused/config.js';
-import manifest from '../../model/stroke_gru/browser-assets/manifest.json' with {type: 'json'};
+import manifest from '../../tennis_shot_classifier/assets/manifest.json' with {type: 'json'};
 
 test('a centered score follows the playhead without spanning tracking gaps', () => {
   const samples = [{time: 1}, {time: 1 + 1/30}, {time: 4}];

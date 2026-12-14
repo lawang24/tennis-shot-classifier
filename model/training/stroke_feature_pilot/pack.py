@@ -12,8 +12,8 @@ if not __package__:
     import sys
     sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
-from demo.features import gru_window
-from demo.features.gru_window import OBJECT_FEATURES, pack_window
+from tennis_shot_classifier._inference import window
+from tennis_shot_classifier._inference.window import OBJECT_FEATURES, pack_window
 
 
 def main():
@@ -52,7 +52,7 @@ def main():
             classes=run["classes"], clip_ids=clip_ids, joint_channels=feature_names,
             object_channels=OBJECT_FEATURES, frame_seconds=frame_times, sample_seconds=grid_times,
             packer_sha256=hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
-            normalization_sha256=hashlib.sha256(Path(gru_window.__file__).read_bytes()).hexdigest(),
+            normalization_sha256=hashlib.sha256(Path(window.__file__).read_bytes()).hexdigest(),
         )
 
 
