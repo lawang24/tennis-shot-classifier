@@ -1,6 +1,6 @@
 # Event detection
 
-The classifier scores every two-second window. Event detection turns that stream of probabilities into the strokes that the CLI prints and the browser lists and counts. Both runtimes use the same algorithm and the same release settings: [events.py](events.py) for the Python CLI and evaluation, and [events.js](events.js) for the browser. Given the same scores, both return the same strokes at the same times. Python rounds each event's score to four decimal places.
+The classifier scores every two-second window. Event detection turns that stream of probabilities into the strokes that the CLI prints and the browser lists and counts. Both runtimes use the same algorithm and the same release settings: [events.py](../../tennis_shot_classifier/_inference/events.py) for the Python CLI and evaluation, and [events.js](events.js) for the browser. Given the same scores, both return the same strokes at the same times. Python rounds each event's score to four decimal places.
 
 ## Input
 
@@ -20,7 +20,7 @@ The classifier produces one probability per output class for each 60-sample wind
 | Threshold | 0.95 | A stroke with no window above this probability is missed. Lowering it finds more strokes and creates more false positives. |
 | Minimum gap | 1.5 s | Two peaks closer than this become one event, the one with the higher score. |
 
-The release values are recorded in the [release manifest](../../model/stroke_gru/browser-assets/manifest.json) and were chosen on validation recordings. The CLI accepts `--threshold` and `--min-gap` to override them. Research checkpoints run through the CLI keep the earlier defaults of 0.98 and 2.0 s. Choose new settings on validation recordings, not on the benchmarks. [Validating inference changes](../../AGENTS.md#optimization-regression-instructions)
+The release values are recorded in the [release manifest](../../tennis_shot_classifier/assets/manifest.json) and were chosen on validation recordings. The CLI accepts `--threshold` and `--min-gap` to override them. Research checkpoints, run with `python -m demo.cli`, keep the earlier defaults of 0.98 and 2.0 s. Choose new settings on validation recordings, not on the benchmarks. [Validating inference changes](../../AGENTS.md#optimization-regression-instructions)
 
 ## Live counts in the browser
 

@@ -14,7 +14,7 @@ from torch import nn
 if not __package__:
     sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
-from model.stroke_gru import classifier
+from model.stroke_gru import SPEC_PATH, classifier
 from model.stroke_gru.classifier import CHANNELS, FRAMES, HIDDEN, JOINT_CHANNELS, StrokeGRU
 from model.training.build_dataset import DEFAULT_MANIFEST, file_sha256, load_manifest, manifest_hashes
 from model.training.checkpoints import publish_checkpoint
@@ -137,7 +137,7 @@ def main():
         "export": export,
         "training_code_sha256": file_sha256(Path(__file__)),
         "classifier_sha256": file_sha256(Path(classifier.__file__)),
-        "spec_sha256": file_sha256(Path(classifier.__file__).with_name("spec.json")),
+        "spec_sha256": file_sha256(SPEC_PATH),
         "seed": SEED, "hidden_size": HIDDEN, "batch_size": BATCH_SIZE, "max_epochs": MAX_EPOCHS,
         "patience": PATIENCE, "learning_rate": LEARNING_RATE, "weight_decay": WEIGHT_DECAY,
         "validation_clips": data["validation"][2],

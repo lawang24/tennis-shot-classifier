@@ -14,7 +14,7 @@ for (const name of ['tennis-worker.js', 'tennis-rnn', 'tflite', 'stroke-gru/ball
 
 const fused = resolve(runtime, 'stroke-gru');
 await mkdir(fused, {recursive: true});
-const assets = resolve(root, 'model/stroke_gru/browser-assets');
+const assets = resolve(root, 'tennis_shot_classifier/assets');
 const manifest = JSON.parse(await readFile(resolve(assets, 'manifest.json')));
 for (const [name, sha256] of Object.entries(manifest.assets)) {
   const source = resolve(assets, name);

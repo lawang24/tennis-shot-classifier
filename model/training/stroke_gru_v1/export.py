@@ -11,8 +11,8 @@ import torch
 
 from model.training.build_dataset import DEFAULT_MANIFEST, dataset_root, load_manifest, manifest_hashes
 from model.training.stroke_feature_pilot import extract
-from demo.features import gru_window, stroke_gru as features
-from model.stroke_gru import classifier
+from model.stroke_gru import SPEC_PATH
+from tennis_shot_classifier._inference import features, window
 
 
 def export_features(manifest_path, legacy, output, device):
@@ -26,7 +26,7 @@ def export_features(manifest_path, legacy, output, device):
     metadata = {
         **manifest_hashes(manifest_path, manifest),
         "code_sha256": {path.name: extract.file_hash(path) for path in (
-            Path(__file__), Path(extract.__file__), Path(features.__file__), Path(gru_window.__file__), Path(classifier.__file__).with_name("spec.json"),
+            Path(__file__), Path(extract.__file__), Path(features.__file__), Path(window.__file__), SPEC_PATH,
         )},
         "trackers": {str(path): extract.file_hash(legacy / path) for path in weights},
         "steps": extract.STEPS, "fps": extract.FPS, "classes": list(extract.CLASSES),
@@ -64,7 +64,7 @@ def export_features(manifest_path, legacy, output, device):
             # Leave room for TrackNet's pre-roll at the start of a recording.
             anchor = min(max(1.1, event["timestamp_seconds"]), source["duration_seconds"] - 1.1)
             rows, _ = trackers.extract(*extract.read_window(root / source["path"], anchor))
-            joints, objects, valid = gru_window.pack_window(
+            joints, objects, valid = window.pack_window(
                 rows, len(extract.JOINTS), extract.JOINT_CONFIDENCE,
             )
             with target.with_suffix(".tmp").open("wb") as stream:

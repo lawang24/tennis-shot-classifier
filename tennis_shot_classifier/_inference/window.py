@@ -1,7 +1,7 @@
 """Normalize a window of pose, ball and racket observations for a stroke GRU."""
 import numpy as np
 
-from model.stroke_gru import SPEC
+from . import SPEC
 
 OBJECT_FEATURES = SPEC["object_channels"]
 SCALE_JOINTS = [5, 6, 11, 12]

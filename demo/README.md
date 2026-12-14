@@ -14,7 +14,7 @@ The demo works best with footage filmed from behind the near player. The model o
 
 ## How the browser runs the model
 
-The browser and the Python CLI run the same pipeline: sample frames at 30 per second, track the player, ball and racket, classify each two-second window, and turn the scores into strokes. They load the same four ONNX files and read the window format from the [model spec](../model/stroke_gru/spec.json) and the classes and settings from the [release manifest](../model/stroke_gru/browser-assets/manifest.json). Only the video decoder and the inference libraries differ.
+The browser and the Python CLI run the same pipeline: sample frames at 30 per second, track the player, ball and racket, classify each two-second window, and turn the scores into strokes. They load the same four ONNX files and read the window format from the [model spec](../tennis_shot_classifier/_inference/spec.json) and the classes and settings from the [release manifest](../tennis_shot_classifier/assets/manifest.json). Only the video decoder and the inference libraries differ.
 
 1. **Decode.** Mediabunny reads the file and WebCodecs decodes it. If the browser can't decode the track, the demo falls back to seeking a `<video>` element to each native frame. Frames are resampled onto a 30-per-second grid, so a lower frame rate repeats frames. [source.js](pipeline/fused/source.js)
 2. **Track.** The worker scales each frame to 1920×1080. YOLO26s pose finds the near player in a 960-pixel letterbox. GridTrackNet locates the ball once per group of five native frames. YOLO26n segmentation finds the racket in a 640-pixel crop around the player; OpenCV.js optical flow fills racket gaps of 2–9 samples. [worker.js](pipeline/fused/worker.js) · [vision.js](pipeline/fused/vision.js) · [racket.js](pipeline/fused/racket.js) · [flow.js](pipeline/fused/flow.js)
@@ -33,9 +33,9 @@ The trackers run on WebGPU through ONNX Runtime Web when the browser supports it
 | Inference | ONNX Runtime Web: WebGPU or WebAssembly for the trackers, WebAssembly for the classifier | ONNX Runtime on CPU |
 | Racket post-processing | OpenCV.js | OpenCV |
 | Left-handed players | Racket-hand option | Not available |
-| Output | Strokes plus every window's probabilities and tracking | Strokes only |
+| Output | Strokes plus every window's probabilities and tracking | Strokes; `--save` adds probabilities and tracking |
 
-Decoded pixels and tracker outputs can differ slightly between the two, so the window probabilities for a video can differ too. Given the same probabilities, both return the same strokes at the same times. [Python pipeline](pipeline/stroke_gru.py) · [CLI output](../model/README.md#run-the-model-on-a-video)
+Decoded pixels and tracker outputs can differ slightly between the two, so the window probabilities for a video can differ too. Given the same probabilities, both return the same strokes at the same times. [Python pipeline](../tennis_shot_classifier/_inference/video.py) · [CLI output](../model/README.md#run-the-model-on-a-video)
 
 ## Results file
 
@@ -81,5 +81,5 @@ The model files are produced by the [release step](../model/README.md#6-release)
 | [`index.html`](index.html), [`app/`](app/) | Page, controls, overlay, live counts and results file |
 | [`pipeline/fused/`](pipeline/fused/) | Browser pipeline: decoding, worker, trackers, window packing and runtime |
 | [`events/`](events/README.md) | Event detection, shared by the browser and Python |
-| [`pipeline/`](pipeline/) (`.py` files), [`features/`](features/), [`cli.py`](cli.py) | Python pipeline and CLI |
+| [`pipeline/stroke_gru.py`](pipeline/stroke_gru.py), [`cli.py`](cli.py) | Python runner for research checkpoints. The released Python pipeline is in [`tennis_shot_classifier/`](../tennis_shot_classifier/). |
 | [`scripts/`](scripts/) | Stages the model files and runtime for the browser |

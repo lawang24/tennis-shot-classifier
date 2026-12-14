@@ -12,12 +12,13 @@ from torch import nn
 from ultralytics import YOLO
 
 from model.stroke_gru.classifier import Checkpoint
+from tennis_shot_classifier._inference.release import ASSET_DIR
 
 SELECTION = "06f2768c08f09de0833cca492bab95383b6799eb226ae924ca9f9d2852d91ff4"
 CHECKPOINT = "0a778d72185d40eaed45ffbc781c4a2e0bb07aac9a2aae1bc7fc87436f1f920a"
 DEFAULT_RUN = Path("outputs/runs/fused-four-retrain-20261130/selections") / SELECTION
 DEFAULT_TRACKERS = Path("outputs/runs/fused-four-retrain-regression-20261130/baseline-source/trackers")
-DEST = Path(__file__).with_name("browser-assets")
+DEST = ASSET_DIR
 
 
 def digest(path):

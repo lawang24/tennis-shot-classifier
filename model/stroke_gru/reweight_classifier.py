@@ -11,7 +11,7 @@ The December 6 GridTrackNet release was built from the December 3 graph:
     python -m model.stroke_gru.reweight_classifier /tmp/template.onnx \\
         trained-models/fused-four-retrain-20261130/selections/06f2768c08f09de0833cca492bab95383b6799eb226ae924ca9f9d2852d91ff4/joints_ball_racket.pt \\
         trained-models/gridtracknet-four-class-20261206/joints_ball_racket.pt \\
-        model/stroke_gru/browser-assets/classifier.onnx
+        tennis_shot_classifier/assets/classifier.onnx
 """
 import argparse
 from collections import OrderedDict

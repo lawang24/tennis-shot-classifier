@@ -4,7 +4,7 @@ Keep active recordings, AI label passes and classifier selections under the Git-
 
 ## Current classifier selection
 
-The released model was trained on **`datasets/dataset-manifests/all-eligible-annotations-no-shot-2026-12-02/`**. Its `training-manifest.json` is the file the release pins: its SHA-256 is the `selection_sha256` in the [release manifest](../../../model/stroke_gru/browser-assets/manifest.json). It sits beside `manifest.json`, which selects the same windows, and records the hash of the manifest it was derived from. Use this folder for new runs and for unqualified inventory requests.
+The released model was trained on **`datasets/dataset-manifests/all-eligible-annotations-no-shot-2026-12-02/`**. Its `training-manifest.json` is the file the release pins: its SHA-256 is the `selection_sha256` in the [release manifest](../../../tennis_shot_classifier/assets/manifest.json). It sits beside `manifest.json`, which selects the same windows, and records the hash of the manifest it was derived from. Use this folder for new runs and for unqualified inventory requests.
 
 The selection builds on `all-eligible-annotations-2026-12-02/`, which carried forward the eligible November 30 windows, added the December 1 batches and the completed Ying vs. Eric pass, and recorded 98 catalog passes and their review decisions in `provenance.json`. The no-shot folder then added 39 reviewed `no_shot` windows from recordings already in the selection (`negative-reviews.json`). Each folder's README has the details.
 

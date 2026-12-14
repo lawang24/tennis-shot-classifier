@@ -1,4 +1,4 @@
-import manifest from '../../../model/stroke_gru/browser-assets/manifest.json' with {type: 'json'};
+import manifest from '../../../tennis_shot_classifier/assets/manifest.json' with {type: 'json'};
 import {detectEvents} from '../../events/events.js';
 import {waitForMedia} from '../media.js';
 import {nativeFrames, sourceDuration, VideoReadError} from './source.js';

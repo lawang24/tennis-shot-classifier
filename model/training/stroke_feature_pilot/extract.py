@@ -15,8 +15,8 @@ import torch
 if not __package__:  # The documented pilot command also runs this file directly.
     sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
-from demo.features import stroke_gru
-from demo.features.stroke_gru import (
+from tennis_shot_classifier._inference import features
+from tennis_shot_classifier._inference.features import (
     BALL_WEIGHT, CORE_JOINTS, CORE_MINIMUM, FPS, JOINTS, JOINT_CONFIDENCE, POSE_WEIGHT,
     RACKET_SOURCE, RACKET_WEIGHT, RASTER, STEPS, Trackers, near_pose, racket_observation,
     rackets_with_flow, read_window,
@@ -150,7 +150,7 @@ def main():
     write_json(args.output / "run.json", {
         "dataset_id": manifest["dataset_id"], **manifest_hashes(args.manifest, manifest),
         "extractor_sha256": file_hash(Path(__file__)),
-        "features_sha256": file_hash(Path(stroke_gru.__file__)),
+        "features_sha256": file_hash(Path(features.__file__)),
         "tracker_files": {str(path): file_hash(legacy / path) for path in (
             Path("pose_pipeline.py"), Path("track_ball.py"), Path("tracknet.py"), RACKET_SOURCE,
             POSE_WEIGHT, BALL_WEIGHT, RACKET_WEIGHT,

@@ -1,6 +1,6 @@
 import {createFeatureOverlay} from './feature-overlay.js';
 import {createAnalysisPreview} from './analysis-preview.js';
-import manifest from '../../model/stroke_gru/browser-assets/manifest.json' with {type: 'json'};
+import manifest from '../../tennis_shot_classifier/assets/manifest.json' with {type: 'json'};
 import {detectOptions, centerDelay} from '../pipeline/fused/config.js';
 import {detectEvents} from '../events/events.js';
 import {createStrokeCounter, createPlaybackCounter, displayedShots, sampleAt} from './scores.js';

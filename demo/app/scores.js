@@ -1,4 +1,4 @@
-import manifest from '../../model/stroke_gru/browser-assets/manifest.json' with {type: 'json'};
+import manifest from '../../tennis_shot_classifier/assets/manifest.json' with {type: 'json'};
 import {fps} from '../pipeline/fused/window.js';
 import {detectOptions} from '../pipeline/fused/config.js';
 import {detectEvents} from '../events/events.js';
