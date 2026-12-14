@@ -1,6 +1,6 @@
 # Browser demo
 
-The [demo](https://lawang24.github.io/tennis-shot-classifier/) finds the near player's forehands, backhands and serves in a video you open. The video stays on your device; tracking and classification run in a Web Worker in the page. The demo uses the same released model as the Python CLI. How the model was built and evaluated is in the [model guide](../model/README.md).
+The [demo](https://tennisshots.net/) finds the near player's forehands, backhands and serves in a video you open. The video stays on your device; tracking and classification run in a Web Worker in the page. The demo uses the same released model as the Python CLI. How the model was built and evaluated is in the [model guide](../model/README.md).
 
 ## Use the demo
 

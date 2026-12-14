@@ -4,7 +4,7 @@ Extract and classify your tennis shots from footage.
 
 This is intended to work on camera angle from behind the player, not requiring a fixed broadcast or camera angle (aerial, corner of court, etc.) Currently detects forehands, backhands, and serves. This can be used for further processing / applications built on top without retraining a model. 
 
-[Try it here.](https://lawang24.github.io/tennis-shot-classifier/) All local, private, and free in the browser. No sign in or download required.
+[Try it here.](https://tennisshots.net/) All local, private, and free in the browser. No sign in or download required.
 
 
 ### Court Level
@@ -23,8 +23,10 @@ This is intended to work on camera angle from behind the player, not requiring a
 The Python package gives you each shot and the tracking behind it: the near player's joints, the ball and the racket in every frame. The models are included, and two of them are [AGPL-3.0](#license).
 
 ```sh
-pip install "tennis-shot-classifier @ git+https://github.com/lawang24/tennis-shot-classifier"
+pip install "tennis-shot-classifier @ git+https://github.com/lawang24/tennis-shot-classifier@v0.1.0"
 ```
+
+This needs Python 3.10 or later and Git, and runs on the CPU. The install takes about 370 MB, including dependencies. [Release notes](https://github.com/lawang24/tennis-shot-classifier/releases)
 
 ```python
 from tennis_shot_classifier import analyze
