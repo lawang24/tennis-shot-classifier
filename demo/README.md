@@ -82,4 +82,5 @@ The model files are produced by the [release step](../model/README.md#6-release)
 | [`pipeline/fused/`](pipeline/fused/) | Browser pipeline: decoding, worker, trackers, window packing and runtime |
 | [`events/`](events/README.md) | Event detection, shared by the browser and Python |
 | [`pipeline/stroke_gru.py`](pipeline/stroke_gru.py), [`cli.py`](cli.py) | Python runner for research checkpoints. The released Python pipeline is in [`tennis_shot_classifier/`](../tennis_shot_classifier/). |
-| [`scripts/`](scripts/) | Stages the model files and runtime for the browser |
+| [`scripts/`](scripts/) | Stages the model files and runtime for the browser; [`runtime-files.mjs`](scripts/runtime-files.mjs) is shared with the npm package |
+| [`../packages/web/`](../packages/web/README.md) | The npm package: a library entry around [`analyze.js`](pipeline/fused/analyze.js) and an `install-runtime` command |

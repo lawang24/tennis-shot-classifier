@@ -84,6 +84,24 @@ To run a different GRU checkpoint, work from a clone and use the Python environm
 
 A winning `no_shot` ends a stroke run. The threshold and minimum gap determine which peaks become events. [Event detection](demo/events/README.md) · [Accuracy and speed](model/PERFORMANCE.md)
 
+### In a web page
+
+The `tennis-shot-classifier` npm package runs the same models in the browser. The video stays on the device.
+
+```sh
+npm install tennis-shot-classifier
+npx tennis-shot-classifier install-runtime public/tennis-runtime
+```
+
+```js
+import {analyzeVideo} from 'tennis-shot-classifier';
+
+const result = await analyzeVideo(file, {runtimeUrl: '/tennis-runtime/'});
+for (const event of result.events) console.log(event.time, event.stroke, event.score);
+```
+
+`install-runtime` downloads and verifies the models (about 125 MB), including the two AGPL-3.0 ones. Serve the folder from your page's origin. [Package guide](packages/web/README.md)
+
 ## How it works
 
 The documentation is split in two:

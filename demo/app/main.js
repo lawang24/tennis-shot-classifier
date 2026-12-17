@@ -121,7 +121,7 @@ document.addEventListener('visibilitychange', holdWakeLock);
 
 // Load the trackers and stroke model while the user picks a video.
 const analysis = import('../pipeline/fused/analyze.js');
-analysis.then(({prepareRuntime}) => prepareRuntime(import.meta.env.BASE_URL), () => {});
+analysis.then(({prepareRuntime}) => prepareRuntime({assetBase: import.meta.env.BASE_URL}), () => {});
 
 function clockTime(time) {
   const hundredths = Math.floor(time * 100);

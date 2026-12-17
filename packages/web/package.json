@@ -1,0 +1,38 @@
+{
+  "name": "tennis-shot-classifier",
+  "version": "0.1.0",
+  "description": "Find the near player's forehands, backhands and serves in tennis video, entirely in the browser.",
+  "license": "MIT",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/lawang24/tennis-shot-classifier.git",
+    "directory": "packages/web"
+  },
+  "homepage": "https://lawang24.github.io/tennis-shot-classifier/",
+  "keywords": ["tennis", "sports", "video", "pose", "onnx", "webgpu", "stroke-detection"],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "bin": {
+    "tennis-shot-classifier": "./bin/tennis-shot-classifier.mjs"
+  },
+  "files": ["dist", "runtime", "bin", "THIRD_PARTY_NOTICES.md", "LICENSES"],
+  "sideEffects": false,
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "prepack": "node scripts/build.mjs"
+  },
+  "dependencies": {
+    "mediabunny": "1.66.0"
+  }
+}

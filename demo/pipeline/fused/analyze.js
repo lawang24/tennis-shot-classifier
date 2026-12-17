@@ -13,13 +13,16 @@ let spare,
 // group is ready when the tracker finishes the current one.
 const READ_AHEAD = 8;
 
-function runtimeBase(assetBase) {
+// The runtime folder holds worker.js, OpenCV.js, ONNX Runtime Web and the models. The demo
+// stages it under its asset base; library callers pass runtimeUrl, the folder itself.
+function runtimeBase({assetBase, runtimeUrl}) {
+  if (runtimeUrl) return new URL(String(runtimeUrl).replace(/\/?$/, '/'), location.href).href;
   return new URL('runtime/stroke-gru/', new URL(assetBase, location.href)).href;
 }
 
-export function prepareRuntime(assetBase) {
+export function prepareRuntime(where) {
   if (spare || running) return;
-  const base = runtimeBase(assetBase);
+  const base = runtimeBase(where);
   const worker = new Worker(base + 'worker.js'),
     reader = new Worker(base + 'worker.js');
   const prepared = {base, worker, reader, failed: false};
@@ -28,6 +31,13 @@ export function prepareRuntime(assetBase) {
   worker.postMessage({type: 'load', base});
   reader.postMessage({type: 'load-reader', base});
   spare = prepared;
+}
+
+// Stops the spare workers that prepareRuntime loaded, freeing their models.
+export function releaseRuntime() {
+  spare?.worker.terminate();
+  spare?.reader.terminate();
+  spare = undefined;
 }
 
 function takeWorkers(base) {
@@ -80,7 +90,7 @@ export async function analyzeVideo(url, options, signal, progress) {
 }
 
 async function analyzeAttempt(url, options, signal, progress, useWebCodecs) {
-  const base = runtimeBase(options.assetBase);
+  const base = runtimeBase(options);
   const {worker, reader} = takeWorkers(base);
   const frames = frameReader(reader, base, options.mirrored);
   running++;
@@ -179,6 +189,6 @@ async function analyzeAttempt(url, options, signal, progress, useWebCodecs) {
     video.removeAttribute('src');
     video.load();
     // Load the next worker in the background so a rerun or new video starts tracking at once.
-    prepareRuntime(options.assetBase);
+    if (options.prepareNext !== false) prepareRuntime(options);
   }
 }
