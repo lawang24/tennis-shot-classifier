@@ -33,23 +33,8 @@ button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-v
 }
 .file-button { position: relative; flex: none; }
 .file-button input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: inherit; }
-.masthead { display: flex; align-items: center; justify-content: space-between; gap: 16px; border-bottom: 1px solid var(--line); padding-block: 19px; }
 #open-feedback { min-height: 32px; }
-h1 { display: flex; align-items: center; gap: 10px; font-size: 17px; font-weight: 650; letter-spacing: -.035em; }
-.tennis-ball {
-  position: relative;
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  background: #181818;
-  overflow: hidden;
-  transform: rotate(-36deg);
-}
-.tennis-ball::before, .tennis-ball::after {
-  content: ""; position: absolute; top: -3px; width: 18px; height: 27px; border: 1.5px solid white; border-radius: 50%;
-}
-.tennis-ball::before { right: 15px; }
-.tennis-ball::after { left: 15px; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 .controls, .source, .actions, .feature-controls { display: flex; align-items: center; gap: 12px; }
 .controls { justify-content: space-between; flex-wrap: wrap; padding-block: 17px; }

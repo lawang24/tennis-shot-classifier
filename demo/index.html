@@ -17,14 +17,22 @@
     </script>
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Tennis Shot Classifier</title>
+    <link rel="stylesheet" href="./app/site-bar.css">
     <link rel="stylesheet" href="./app/style.css">
   </head>
   <body>
-    <header class="masthead">
-      <h1><span class="tennis-ball" aria-hidden="true"></span>Tennis Shot Classifier</h1>
-      <button id="open-feedback" type="button" aria-haspopup="dialog" aria-controls="feedback-dialog">Feedback</button>
+    <header class="site-bar">
+      <a class="site-brand" href="https://tennisshots.net/"><span class="site-ball" aria-hidden="true"></span>Tennis Shots</a>
+      <nav class="site-tabs" aria-label="Tennis Shots tools">
+        <a href="https://tennisshots.net/" aria-current="page">Classifier</a>
+        <a href="https://highlights.tennisshots.net/">Highlights</a>
+      </nav>
+      <div class="site-bar-actions">
+        <button id="open-feedback" type="button" aria-haspopup="dialog" aria-controls="feedback-dialog">Feedback</button>
+      </div>
     </header>
     <main>
+      <h1 class="visually-hidden">Tennis Shot Classifier</h1>
       <section class="controls" aria-label="Video analysis">
         <div class="actions">
           <label>Near player
