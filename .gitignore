@@ -12,6 +12,10 @@ node_modules/
 dist/
 public/runtime/
 demo/public/runtime/
+packages/web/runtime/
+packages/web/LICENSE
+packages/web/LICENSES/
+packages/web/THIRD_PARTY_NOTICES.md
 
 # Local datasets, annotations, and experiment outputs — preserve before cleanup
 inputs/
